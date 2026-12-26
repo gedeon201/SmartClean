@@ -1,0 +1,3652 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GonClean — iOS Storage Cleaner Prototype</title>
+  <style>
+    :root {
+      --ink-900: #0B1220;
+      --ink-700: #2A3446;
+      --ink-500: #5B6577;
+      --ink-400: #8A93A3;
+      --ink-300: #B8BFCB;
+      --line: #E7EBF2;
+      --screen-bg: #F2F5FA;
+      --surface: #FFFFFF;
+      --success: #16A34A;
+      --success-50: #E9F8EF;
+      --danger: #EF4444;
+      --danger-50: #FDECEC;
+      --warning: #F59E0B;
+      --warning-50: #FEF4E2;
+
+      --r-card: 24px;
+      --r-md: 18px;
+      --r-sm: 14px;
+      --r-pill: 999px;
+
+      --sh-card: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -12px rgba(16, 24, 40, .10);
+      --sh-float: 0 24px 48px -20px rgba(16, 24, 40, .28);
+      --ease: cubic-bezier(.2, .8, .2, 1);
+      --phone-scale: 1;
+    }
+
+    body[data-accent="blue"] {
+      --accent: #2563FF;
+      --accent-strong: #1D4ED8;
+      --accent-light: #5B8CFF;
+      --accent-50: #EEF3FF;
+      --accent-100: #DDE7FF;
+      --accent-200: #C3D4FF;
+      --accent-glow: rgba(37, 99, 255, .32);
+    }
+
+    body[data-accent="teal"] {
+      --accent: #0EA5A0;
+      --accent-strong: #0B8480;
+      --accent-light: #3CC9C2;
+      --accent-50: #E8F8F7;
+      --accent-100: #D0F1EE;
+      --accent-200: #ACE4DF;
+      --accent-glow: rgba(14, 165, 160, .30);
+    }
+
+    body[data-accent="indigo"] {
+      --accent: #5B5BF0;
+      --accent-strong: #4338CA;
+      --accent-light: #8A8CFF;
+      --accent-50: #F0F0FF;
+      --accent-100: #E2E2FF;
+      --accent-200: #CACBFF;
+      --accent-glow: rgba(91, 91, 240, .30);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink-900);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background: #081A45;
+    }
+
+    button {
+      font-family: inherit;
+      border: 0;
+      background: none;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ======================== SHOWCASE STAGE ======================== */
+    .stage {
+      position: relative;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(120% 80% at 50% 110%, #5B8DEF 0%, #2453C7 38%, #0E2A6B 72%, #081A45 100%);
+      color: #FFFFFF;
+    }
+
+    .stage-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .stage-ring {
+      position: absolute;
+      width: 1400px;
+      height: 1400px;
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -44%);
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .stage-watermark {
+      position: absolute;
+      left: 50%;
+      top: 44%;
+      transform: translate(-50%, -50%);
+      font-size: clamp(120px, 16vw, 230px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      color: rgba(255, 255, 255, .06);
+      white-space: nowrap;
+      user-select: none;
+      line-height: 1;
+    }
+
+    .star-dot {
+      position: absolute;
+      border-radius: 50%;
+      background: #FFFFFF;
+    }
+
+    .star-sparkle {
+      position: absolute;
+      color: rgba(255, 255, 255, .75);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 28px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(8, 26, 69, .45);
+      border-bottom: 1px solid rgba(255, 255, 255, .10);
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo-sq {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-light), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px -4px var(--accent-glow);
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, .68);
+      margin-left: 2px;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .glass-seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .18);
+      backdrop-filter: blur(12px);
+    }
+
+    .glass-seg button {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, .75);
+      transition: background .2s var(--ease), color .2s var(--ease);
+    }
+
+    .glass-seg button.active {
+      background: #FFFFFF;
+      color: var(--ink-900);
+    }
+
+    .accent-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .18);
+    }
+
+    .accent-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      transition: transform .2s var(--ease), border-color .2s;
+    }
+
+    .accent-dot.active {
+      border-color: #FFFFFF;
+      transform: scale(1.15);
+    }
+
+    .tour-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, .14);
+      border: 1px solid rgba(255, 255, 255, .24);
+      backdrop-filter: blur(12px);
+      transition: background .2s var(--ease), transform .16s var(--ease);
+    }
+
+    .tour-btn:hover {
+      background: rgba(255, 255, 255, .22);
+    }
+
+    .tour-btn.running {
+      background: #FFFFFF;
+      color: var(--accent-strong);
+    }
+
+    /* Main Stage Grid */
+    .hero-grid {
+      position: relative;
+      z-index: 10;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 28px 40px;
+      display: grid;
+      grid-template-columns: 270px auto 280px;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      min-height: calc(100vh - 68px);
+    }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .hero-tagline {
+      font-size: 40px;
+      line-height: 1.14;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      white-space: pre-line;
+      margin: 0;
+      color: #FFFFFF;
+    }
+
+    .glass-panel {
+      background: rgba(255, 255, 255, .10);
+      border: 1px solid rgba(255, 255, 255, .18);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 22px;
+      padding: 14px;
+    }
+
+    .scene-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scene-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 13px;
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, .80);
+      text-align: left;
+      transition: background .2s var(--ease), color .2s var(--ease);
+    }
+
+    .scene-btn:hover {
+      background: rgba(255, 255, 255, .10);
+      color: #FFFFFF;
+    }
+
+    .scene-btn.active {
+      background: rgba(255, 255, 255, .20);
+      color: #FFFFFF;
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
+    }
+
+    .scene-num {
+      font-size: 11px;
+      opacity: .65;
+      margin-right: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .info-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(255, 255, 255, .62);
+      margin-bottom: 6px;
+    }
+
+    .info-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: #FFFFFF;
+    }
+
+    .info-bullets {
+      margin: 0;
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, .84);
+    }
+
+    .info-hint {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, .14);
+      font-size: 12px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, .78);
+    }
+
+    .info-hint strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, .58);
+      margin-bottom: 3px;
+    }
+
+    .deco-pills {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .deco-pill {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .20);
+      color: rgba(255, 255, 255, .86);
+      backdrop-filter: blur(12px);
+    }
+
+    /* ======================== IPHONE FRAME ======================== */
+    .phone-stage-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: calc(868px * var(--phone-scale));
+      width: calc(414px * var(--phone-scale));
+      position: relative;
+    }
+
+    .iphone-frame {
+      width: 414px;
+      height: 868px;
+      padding: 12px;
+      border-radius: 60px;
+      background: linear-gradient(145deg, #3a3f48 0%, #1a1d23 48%, #2f343c 100%);
+      box-shadow:
+        0 38px 80px -18px rgba(4, 12, 34, .65),
+        0 0 0 1px rgba(255, 255, 255, .10) inset,
+        0 2px 6px rgba(255, 255, 255, .12);
+      position: relative;
+      transform: scale(var(--phone-scale));
+      transform-origin: center center;
+      flex-shrink: 0;
+    }
+
+    /* Slim side hardware buttons */
+    .hw-btn {
+      position: absolute;
+      background: linear-gradient(180deg, #3f4550, #23272e);
+      border-radius: 2px;
+    }
+    .hw-action { left: -3px; top: 142px; width: 3px; height: 28px; }
+    .hw-vol-up { left: -3px; top: 194px; width: 3px; height: 52px; }
+    .hw-vol-dn { left: -3px; top: 260px; width: 3px; height: 52px; }
+    .hw-power { right: -3px; top: 215px; width: 3px; height: 76px; }
+
+    .iphone-screen {
+      width: 390px;
+      height: 844px;
+      border-radius: 48px;
+      background: var(--screen-bg);
+      color: var(--ink-900);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+    }
+
+    /* Status bar */
+    .status-bar {
+      position: relative;
+      z-index: 30;
+      height: 54px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-900);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .dynamic-island {
+      position: absolute;
+      left: 50%;
+      top: 11px;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 37px;
+      background: #000000;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 11px;
+    }
+
+    .di-lens {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #284272, #0b101b 70%);
+      border: 1px solid rgba(255, 255, 255, .08);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .screen-body {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .screen-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 6px 20px 28px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .screen-scroll::-webkit-scrollbar { display: none; }
+    .screen-scroll.has-tabs { padding-bottom: 120px; }
+
+    .screen-enter {
+      animation: screenEnter 280ms var(--ease) both;
+    }
+
+    @keyframes screenEnter {
+      from { transform: translateY(8px); }
+      to { transform: translateY(0); }
+    }
+
+    /* ======================== IN-APP TYPOGRAPHY & SURFACES ======================== */
+    .large-title {
+      font-size: 30px;
+      line-height: 36px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--ink-900);
+    }
+
+    .title2 {
+      font-size: 22px;
+      line-height: 28px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--ink-900);
+    }
+
+    .headline {
+      font-size: 17px;
+      line-height: 22px;
+      font-weight: 600;
+      color: var(--ink-900);
+    }
+
+    .section-label {
+      font-size: 11px;
+      line-height: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-500);
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--r-card);
+      box-shadow: var(--sh-card);
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 54px;
+      border-radius: var(--r-pill);
+      background: linear-gradient(100deg, var(--accent-light), var(--accent));
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 12px 24px -10px var(--accent-glow);
+      transition: transform 150ms var(--ease), box-shadow 200ms var(--ease);
+    }
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      height: 48px;
+      border-radius: var(--r-pill);
+      background: var(--accent-50);
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 150ms var(--ease), background 200ms;
+    }
+    .secondary-btn:active { transform: scale(0.97); }
+
+    /* ======================== SCREEN 1: SPLASH ======================== */
+    .splash-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 60px 28px 42px;
+      background: linear-gradient(180deg, var(--accent-50) 0%, #FFFFFF 68%);
+      text-align: center;
+    }
+
+    .splash-center {
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: splashIn 500ms var(--ease) both;
+    }
+
+    @keyframes splashIn {
+      from { transform: scale(0.90); }
+      to { transform: scale(1); }
+    }
+
+    .splash-logo {
+      width: 88px;
+      height: 88px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, var(--accent-light), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      box-shadow: 0 20px 40px -12px var(--accent-glow);
+    }
+
+    .splash-brand {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-top: 20px;
+      color: var(--ink-900);
+    }
+
+    .splash-sub {
+      font-size: 15px;
+      color: var(--ink-500);
+      margin-top: 6px;
+    }
+
+    .splash-footer {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-400);
+    }
+
+    /* ======================== SCREEN 2: HOME & FOLDER DECK ======================== */
+    .home-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .pro-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: var(--r-pill);
+      background: var(--accent-50);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .storage-card {
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .storage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--ink-500);
+    }
+    .storage-top strong {
+      color: var(--ink-900);
+      font-weight: 600;
+    }
+
+    .pill-track {
+      height: 30px;
+      border-radius: var(--r-pill);
+      background: #EEF2F8;
+      padding: 3px;
+      overflow: hidden;
+    }
+
+    .pill-fill {
+      height: 100%;
+      min-width: 54px;
+      border-radius: var(--r-pill);
+      background: linear-gradient(95deg, var(--accent-strong), var(--accent-light));
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 3px;
+      transition: width 900ms var(--ease);
+    }
+
+    .pill-badge {
+      height: 22px;
+      padding: 0 9px;
+      border-radius: var(--r-pill);
+      background: rgba(255, 255, 255, .24);
+      border: 1px solid rgba(255, 255, 255, .36);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .storage-legend {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ink-500);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .summary-card {
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .summary-sparkles {
+      position: absolute;
+      right: 16px;
+      top: 14px;
+      color: var(--accent-200);
+      opacity: .75;
+      pointer-events: none;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 10px 0 16px;
+    }
+
+    .icon-tile-44 {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent-50);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .summary-big {
+      font-size: 30px;
+      line-height: 34px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-900);
+    }
+
+    .summary-sub {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--ink-500);
+      margin-top: 2px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-400);
+    }
+
+    /* Folder Deck with Concave Fillet */
+    .folder-deck {
+      position: relative;
+      height: 306px;
+      width: 100%;
+    }
+
+    .folder-item {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 220px;
+      transition: transform 380ms var(--ease), opacity 320ms var(--ease);
+      user-select: none;
+      touch-action: pan-y;
+      cursor: pointer;
+    }
+
+    .folder-ear {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      min-width: 92px;
+      padding: 0 14px;
+      border-radius: 13px 13px 0 0;
+      font-size: 12px;
+      font-weight: 500;
+      color: #5B6B85;
+      background: var(--folder-fill);
+      transition: background 280ms var(--ease);
+    }
+
+    .folder-ear::after {
+      content: '';
+      position: absolute;
+      right: -13px;
+      bottom: 0;
+      width: 13px;
+      height: 13px;
+      background: radial-gradient(circle at 100% 0, transparent 13px, var(--folder-fill) 13.5px);
+      pointer-events: none;
+    }
+
+    .folder-body {
+      height: 194px;
+      border-radius: 0 24px 24px 24px;
+      background: var(--folder-fill);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background 280ms var(--ease);
+    }
+
+    .folder-item[data-depth="0"] {
+      --folder-fill: #FFFFFF;
+      transform: translateY(82px) scale(1);
+      z-index: 50;
+      opacity: 1;
+    }
+    .folder-item[data-depth="0"] .folder-body {
+      box-shadow: 0 18px 36px -16px rgba(16, 24, 40, .22);
+    }
+
+    .folder-item[data-depth="1"] {
+      --folder-fill: color-mix(in srgb, var(--accent) 22%, white);
+      transform: translateY(54px) scale(.955);
+      z-index: 40;
+      opacity: 1;
+    }
+
+    .folder-item[data-depth="2"] {
+      --folder-fill: color-mix(in srgb, var(--accent) 14%, white);
+      transform: translateY(28px) scale(.91);
+      z-index: 30;
+      opacity: 1;
+    }
+
+    .folder-item[data-depth="3"] {
+      --folder-fill: color-mix(in srgb, var(--accent) 8%, white);
+      transform: translateY(4px) scale(.865);
+      z-index: 20;
+      opacity: 1;
+    }
+
+    .folder-item[data-depth="4"] {
+      --folder-fill: color-mix(in srgb, var(--accent) 5%, white);
+      transform: translateY(-10px) scale(.82);
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .folder-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .opt-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: var(--r-pill);
+      background: var(--success-50);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-700);
+    }
+    .opt-chip strong {
+      color: var(--success);
+      font-weight: 700;
+    }
+
+    .thumb-pair {
+      position: relative;
+      width: 64px;
+      height: 60px;
+      flex-shrink: 0;
+    }
+    .thumb-back {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #FFFFFF;
+      transform: rotate(7deg);
+      box-shadow: 0 4px 12px rgba(16, 24, 40, .14);
+      opacity: .85;
+    }
+    .thumb-front {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #FFFFFF;
+      transform: rotate(-3deg);
+      box-shadow: 0 8px 18px rgba(16, 24, 40, .16);
+    }
+
+    .folder-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--ink-400);
+      font-weight: 500;
+    }
+    .metric-val {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink-900);
+      margin-top: 2px;
+    }
+
+    /* ======================== FLOATING TAB BAR ======================== */
+    .floating-tab-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 22px;
+      height: 64px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, .94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--sh-float);
+      border: 1px solid rgba(255, 255, 255, .85);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 30;
+    }
+
+    .tab-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--ink-400);
+      transition: color 200ms var(--ease);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+    }
+
+    .tab-btn.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      width: 24px;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
+      background: var(--accent);
+    }
+
+    .tab-btn span {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 13px;
+    }
+
+    /* ======================== SCREEN 3: CLEAN RESULT ======================== */
+    .result-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 20px 36px;
+      background: #F8FAFF;
+      overflow: hidden;
+    }
+
+    .result-rings {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .result-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+    }
+
+    .result-ring-1 { width: 260px; height: 260px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+    .result-ring-2 { width: 420px; height: 420px; background: color-mix(in srgb, var(--accent) 5%, transparent); }
+    .result-ring-3 { width: 580px; height: 580px; background: color-mix(in srgb, var(--accent) 3%, transparent); }
+
+    .result-spark {
+      position: absolute;
+      color: var(--accent-light);
+      opacity: .55;
+    }
+
+    .hit-44 {
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      color: var(--ink-500);
+      position: relative;
+      z-index: 2;
+    }
+
+    .result-center {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin: auto 0;
+      padding-bottom: 16px;
+    }
+
+    .result-title {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--ink-900);
+      margin: 0;
+    }
+
+    .result-gb {
+      font-size: 46px;
+      line-height: 52px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      margin-top: 18px;
+    }
+
+    .result-files {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--accent-light);
+      margin-top: 4px;
+    }
+
+    .record-toast {
+      margin-top: 36px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 420ms var(--ease), transform 420ms var(--ease);
+    }
+    .record-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent-50);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .result-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .result-tip {
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--ink-500);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 400ms var(--ease);
+    }
+    .result-tip.visible { opacity: 1; }
+
+    .done-track {
+      position: relative;
+      width: 100%;
+      height: 56px;
+      border-radius: var(--r-pill);
+      background: #E9EDF3;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .done-track:disabled { cursor: default; }
+
+    .done-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: linear-gradient(95deg, var(--accent-light), var(--accent));
+    }
+
+    .done-label {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink-400);
+      transition: color 180ms;
+    }
+    .done-label.light { color: #FFFFFF; }
+
+    /* ======================== SCREEN 4: GALLERY ======================== */
+    .months-row {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 4px 0 6px;
+      scrollbar-width: none;
+    }
+    .months-row::-webkit-scrollbar { display: none; }
+
+    .month-card {
+      position: relative;
+      width: 128px;
+      height: 168px;
+      border-radius: 18px;
+      overflow: hidden;
+      flex-shrink: 0;
+      scroll-snap-align: start;
+      box-shadow: var(--sh-card);
+      text-align: left;
+    }
+
+    .month-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(11,18,32,.18) 0%, transparent 40%, rgba(11,18,32,.72) 100%);
+    }
+
+    .month-chip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 9px;
+      border-radius: var(--r-pill);
+      background: rgba(11, 18, 32, .38);
+      backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .month-ring {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(11, 18, 32, .42);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .month-bottom {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      color: #FFFFFF;
+    }
+
+    .cleanup-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .cleanup-tile {
+      padding: 12px;
+      border-radius: var(--r-md);
+      background: var(--surface);
+      box-shadow: var(--sh-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 84px;
+      text-align: left;
+      transition: transform 150ms var(--ease);
+    }
+    .cleanup-tile:active { transform: scale(0.97); }
+
+    .tile-icon-28 {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--accent-50);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .album-deck {
+      position: relative;
+      height: 226px;
+      width: 100%;
+    }
+
+    .album-card {
+      position: absolute;
+      left: 0;
+      right: 0;
+      transition: transform 360ms var(--ease), opacity 300ms var(--ease);
+      cursor: pointer;
+    }
+
+    .album-card[data-depth="2"] { top: 0; transform: scale(.88); z-index: 10; }
+    .album-card[data-depth="1"] { top: 22px; transform: scale(.94); z-index: 20; }
+    .album-card[data-depth="0"] { top: 44px; transform: scale(1); z-index: 30; }
+
+    .album-back-tab {
+      height: 46px;
+      border-radius: 18px 18px 0 0;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #5B6B85;
+    }
+
+    .album-front-box {
+      height: 180px;
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: var(--sh-card);
+    }
+
+    /* ======================== SCREEN 5: SWIPE ======================== */
+    .swipe-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 6px 20px 28px;
+    }
+
+    .swipe-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 7px 12px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      box-shadow: var(--sh-card);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-700);
+    }
+
+    .swipe-progress-bar {
+      height: 4px;
+      border-radius: var(--r-pill);
+      background: var(--line);
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+
+    .swipe-progress-fill {
+      height: 100%;
+      border-radius: var(--r-pill);
+      background: var(--accent);
+      transition: width 260ms var(--ease);
+    }
+
+    .swipe-deck {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      max-height: 438px;
+      margin: auto 0;
+    }
+
+    .swipe-peek {
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      background: var(--surface);
+      box-shadow: var(--sh-card);
+    }
+
+    .swipe-peek-2 {
+      transform: translateY(20px) scale(.90);
+      opacity: .55;
+      z-index: 1;
+    }
+    .swipe-peek-1 {
+      transform: translateY(10px) scale(.95);
+      opacity: .85;
+      z-index: 2;
+    }
+
+    .swipe-active-card {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      border-radius: 28px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: 0 20px 40px -18px rgba(16, 24, 40, .28);
+      touch-action: pan-y;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .swipe-stamp {
+      position: absolute;
+      top: 26px;
+      padding: 6px 14px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      border: 2.5px solid;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .stamp-del {
+      right: 20px;
+      color: var(--danger);
+      border-color: var(--danger);
+      background: rgba(253, 236, 236, .88);
+      transform: rotate(-12deg);
+    }
+    .stamp-keep {
+      left: 20px;
+      color: var(--success);
+      border-color: var(--success);
+      background: rgba(233, 248, 239, .88);
+      transform: rotate(12deg);
+    }
+
+    .swipe-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding-top: 8px;
+    }
+
+    .circle-btn-64 {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: var(--sh-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 150ms var(--ease);
+    }
+    .circle-btn-64:active { transform: scale(0.93); }
+
+    .circle-btn-48 {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: var(--sh-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-500);
+      transition: transform 150ms var(--ease);
+    }
+    .circle-btn-48:active { transform: scale(0.93); }
+
+    /* Trash Review Bottom Sheet */
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 18, 32, .45);
+      z-index: 40;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .sheet-panel {
+      width: 100%;
+      background: var(--surface);
+      border-radius: 28px 28px 0 0;
+      padding: 12px 20px 32px;
+      max-height: 75%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: sheetUp 260ms var(--ease) both;
+    }
+
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .sheet-handle {
+      width: 38px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--ink-300);
+      margin: 0 auto;
+    }
+
+    /* ======================== SCREEN 6: STATS ======================== */
+    .stats-hero {
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+
+    .bar-chart {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 92px;
+      margin: 16px 0 10px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 6px;
+    }
+
+    .bar-stick {
+      width: 100%;
+      max-width: 24px;
+      border-radius: 999px;
+      background: var(--accent-100);
+    }
+
+    .bar-stick.today {
+      background: var(--accent);
+    }
+
+    .stats-grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-tile {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ach-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px 8px;
+      text-align: center;
+    }
+
+    .badge-unlocked {
+      filter: drop-shadow(0 6px 10px var(--accent-glow));
+    }
+
+    .badge-locked {
+      filter: grayscale(1);
+      opacity: .6;
+    }
+
+    /* ======================== SCREEN 7: SETTINGS ======================== */
+    .pro-card {
+      padding: 18px;
+      border-radius: var(--r-card);
+      background: linear-gradient(125deg, var(--accent-strong), var(--accent-light));
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 14px 28px -12px var(--accent-glow);
+    }
+
+    .pro-upgrade-pill {
+      padding: 8px 14px;
+      border-radius: var(--r-pill);
+      background: #FFFFFF;
+      color: var(--accent-strong);
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .ios-group {
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .ios-row {
+      height: 52px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      position: relative;
+    }
+
+    .ios-row + .ios-row::before {
+      content: '';
+      position: absolute;
+      left: 58px;
+      right: 0;
+      top: 0;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .ios-row-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink-900);
+    }
+
+    .row-icon-30 {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    /* ======================== ALL SCREENS GALLERY SECTION ======================== */
+    .gallery-section {
+      position: relative;
+      z-index: 10;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 36px 28px 80px;
+      border-top: 1px solid rgba(255, 255, 255, .12);
+    }
+
+    .gallery-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .gallery-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .gallery-sub {
+      font-size: 14px;
+      color: rgba(255, 255, 255, .72);
+      margin-top: 4px;
+    }
+
+    .gallery-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .preview-card-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .14);
+      cursor: pointer;
+      transition: transform 220ms var(--ease), background 220ms var(--ease);
+    }
+
+    .preview-card-btn:hover {
+      transform: translateY(-4px);
+      background: rgba(255, 255, 255, .13);
+    }
+
+    .preview-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #FFFFFF;
+    }
+
+    .preview-viewport {
+      width: calc(414px * 0.58);
+      height: calc(868px * 0.58);
+      overflow: hidden;
+      position: relative;
+      pointer-events: none;
+    }
+
+    .preview-scaler {
+      width: 414px;
+      height: 868px;
+      transform: scale(0.58);
+      transform-origin: top left;
+    }
+
+    /* ======================== HOME INDICATOR ======================== */
+    .home-indicator {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, .85);
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    /* ======================== RESPONSIVE & REDUCED MOTION ======================== */
+    @media (max-width: 1099px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 24px;
+        padding: 20px 18px 36px;
+      }
+      .side-col {
+        width: 100%;
+        max-width: 420px;
+      }
+      .hero-tagline {
+        font-size: 32px;
+        text-align: center;
+      }
+      .deco-pills {
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 559px) {
+      .side-col {
+        display: none;
+      }
+      .top-bar {
+        padding: 12px 14px;
+      }
+      .brand-tag {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body data-accent="blue">
+
+  <!-- Shared SVG Gradient Sprite (zero duplicate IDs across DOM) -->
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;">
+    <defs>
+      <linearGradient id="g-july" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#D97706"/><stop offset="45%" stop-color="#FDE68A"/>
+        <stop offset="68%" stop-color="#B45309"/><stop offset="100%" stop-color="#451A03"/>
+      </linearGradient>
+      <linearGradient id="g-may" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4ADE80"/><stop offset="100%" stop-color="#15803D"/>
+      </linearGradient>
+      <linearGradient id="g-april" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0369A1"/>
+      </linearGradient>
+      <linearGradient id="g-march" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FEF3C7"/><stop offset="100%" stop-color="#D97706"/>
+      </linearGradient>
+      <linearGradient id="g-vid" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#BAE6FD"/><stop offset="50%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0F766E"/>
+      </linearGradient>
+      <linearGradient id="g-arch" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#E2E8F0"/><stop offset="100%" stop-color="#CBD5E1"/>
+      </linearGradient>
+      <linearGradient id="g-sw1" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3B82F6"/><stop offset="48%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#9A3412"/>
+      </linearGradient>
+      <linearGradient id="g-sw4" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#BAE6FD"/><stop offset="65%" stop-color="#E0F2FE"/><stop offset="100%" stop-color="#A7F3D0"/>
+      </linearGradient>
+      <linearGradient id="g-sw7" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1E1B4B"/><stop offset="60%" stop-color="#4338CA"/><stop offset="100%" stop-color="#0F172A"/>
+      </linearGradient>
+      <linearGradient id="g-sw8" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#7DD3FC"/><stop offset="55%" stop-color="#E0F2FE"/><stop offset="100%" stop-color="#94A3B8"/>
+      </linearGradient>
+      <linearGradient id="g-b1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#93C5FD"/><stop offset="100%" stop-color="#3B82F6"/>
+      </linearGradient>
+      <linearGradient id="g-b2" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#818CF8"/><stop offset="100%" stop-color="#4F46E5"/>
+      </linearGradient>
+      <linearGradient id="g-b3" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#67E8F9"/><stop offset="100%" stop-color="#2563EB"/>
+      </linearGradient>
+      <linearGradient id="g-b4" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#3B82F6"/><stop offset="100%" stop-color="#1D4ED8"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <div class="stage" id="stage">
+    <!-- Background Decorative Layer -->
+    <div class="stage-bg-layer" id="stage-stars">
+      <div class="stage-ring"></div>
+      <div class="stage-watermark" id="stage-watermark">GonClean</div>
+    </div>
+
+    <!-- Top Glass Bar -->
+    <header class="top-bar" id="top-bar">
+      <div class="brand-lockup">
+        <div class="brand-logo-sq" id="top-logo"></div>
+        <div>
+          <span class="brand-name" id="top-brand-name">GonClean</span>
+          <span class="brand-tag" id="top-brand-tag">• iOS prototype</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="glass-seg" role="group" aria-label="Language">
+          <button id="btn-lang-vi" class="active" type="button">VI</button>
+          <button id="btn-lang-en" type="button">EN</button>
+        </div>
+
+        <div class="accent-dots" role="group" aria-label="Accent color">
+          <button class="accent-dot active" id="dot-blue" type="button" style="background:#2563FF;" aria-label="Blue theme"></button>
+          <button class="accent-dot" id="dot-teal" type="button" style="background:#0EA5A0;" aria-label="Teal theme"></button>
+          <button class="accent-dot" id="dot-indigo" type="button" style="background:#5B5BF0;" aria-label="Indigo theme"></button>
+        </div>
+
+        <button class="tour-btn" id="btn-tour" type="button">▶ Demo tour</button>
+      </div>
+    </header>
+
+    <!-- Hero Showcase Grid -->
+    <main class="hero-grid">
+      <!-- Left Column -->
+      <aside class="side-col">
+        <h1 class="hero-tagline" id="hero-tagline">Dọn bộ nhớ.
+Nhẹ cả máy.</h1>
+        <div class="glass-panel">
+          <div class="info-eyebrow" id="nav-heading">Màn hình</div>
+          <nav class="scene-list" id="scene-nav" aria-label="Screens"></nav>
+        </div>
+      </aside>
+
+      <!-- Center: Interactive iPhone -->
+      <div class="phone-stage-wrap">
+        <div class="iphone-frame">
+          <div class="hw-btn hw-action"></div>
+          <div class="hw-btn hw-vol-up"></div>
+          <div class="hw-btn hw-vol-dn"></div>
+          <div class="hw-btn hw-power"></div>
+          <div class="iphone-screen" id="phone-root">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <aside class="side-col">
+        <div class="glass-panel" id="info-panel">
+          <div class="info-eyebrow" id="info-eyebrow">Đang xem</div>
+          <h2 class="info-title" id="info-title"></h2>
+          <ul class="info-bullets" id="info-bullets"></ul>
+          <div class="info-hint" id="info-hint"></div>
+        </div>
+        <div class="deco-pills" aria-hidden="true" id="deco-pills"></div>
+      </aside>
+    </main>
+
+    <!-- Below the Fold: All 6 Screens -->
+    <section class="gallery-section" id="gallery-section">
+      <div class="gallery-head">
+        <div>
+          <h2 class="gallery-title" id="gallery-heading">Tất cả màn hình</h2>
+          <div class="gallery-sub" id="gallery-sub">Chạm vào bất kỳ màn hình nào để mở và tương tác trực tiếp trên iPhone phía trên.</div>
+        </div>
+      </div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </section>
+  </div>
+
+  <script>
+    const BRAND = 'GonClean';
+
+    const state = {
+      screen: 'splash', // splash | home | cleanResult | gallery | swipe | stats | settings
+      tab: 'home',      // home | gallery | stats | settings
+      lang: 'vi',
+      accent: 'blue',
+      storage: { total: 256, used: 174 },
+      cleaned: false,
+      homeAnimatedOnce: false,
+      folderOrder: [0, 1, 2, 3, 4],
+      albumOrder: [0, 1, 2],
+      swipe: { source: 'th7', index: 0, deleted: [], kept: 0, freedMB: 0, sheetOpen: false },
+      tourToken: 0,
+      tourActive: false,
+      splashTimer: null,
+      countRaf: null,
+      countTimer: null
+    };
+
+    const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function fmt(n, digits = 0) {
+      return Number(n).toLocaleString(state.lang === 'vi' ? 'vi-VN' : 'en-US', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    // Lucide-style 24x24 stroke icon set
+    const ICONS = {
+      rocket: '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+      'hand-pointer': '<path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8l-1.3-1.3a2 2 0 0 0-2.8 2.8l4.5 4.8A5 5 0 0 0 10 22h4a6 6 0 0 0 6-6v-5a2 2 0 0 0-2-2z"/>',
+      'bar-chart': '<path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/>',
+      settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
+      photo: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+      video: '<path d="M15 10l4.55-2.28A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.45.9L15 14"/><rect x="3" y="6" width="12" height="12" rx="2.5"/>',
+      file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+      calendar: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4M16 2v4M3 10h18"/>',
+      'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>',
+      database: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"/>',
+      trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
+      x: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+      undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+      'chevron-left': '<polyline points="15 18 9 12 15 6"/>',
+      'chevron-right': '<polyline points="9 18 15 12 9 6"/>',
+      lock: '<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      laptop: '<rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/>',
+      shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>',
+      star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+      bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+      info: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+      flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>'
+    };
+
+    function icon(name, size = 20) {
+      const path = ICONS[name] || '';
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+    }
+
+    const I18N = {
+      vi: {
+        prototypeTag: '• iOS prototype',
+        demoTour: '▶ Demo tour',
+        stopTour: '■ Dừng tour',
+        heroTagline: 'Dọn bộ nhớ.\nNhẹ cả máy.',
+        navHeading: 'Màn hình',
+        watchingEyebrow: 'Đang xem',
+        galleryHeading: 'Tất cả màn hình',
+        gallerySub: 'Chạm vào bất kỳ màn hình nào để mở và tương tác trực tiếp trên iPhone phía trên.',
+        splashSub: 'Dọn bộ nhớ thông minh',
+        splashFoot: '100% xử lý trên iPhone',
+        storageTitle: 'Bộ nhớ',
+        proBadge: 'Pro',
+        usedLabel: 'Đã dùng',
+        freeLabel: 'Còn trống',
+        readyLabel: 'Sẵn sàng dọn dẹp',
+        readyMeta: '1.284 tệp • An toàn, có thể hoàn tác',
+        smartClean: 'Dọn thông minh',
+        cleanDoneTitle: 'Gọn gàng!',
+        cleanDoneSub: 'Đã giải phóng 23,5 GB hôm nay',
+        rescanBtn: 'Quét lại',
+        categoriesTitle: 'Danh mục',
+        categoriesHint: 'Kéo hoặc chạm để đổi',
+        canCleanWord: 'có thể dọn',
+        totalFiles: 'Tổng tệp',
+        usingSpace: 'Đang dùng',
+        optimized: 'Đã tối ưu',
+        tabHome: 'Dọn dẹp',
+        tabSwipe: 'Vuốt',
+        tabStats: 'Thống kê',
+        tabSettings: 'Cài đặt',
+        wowTitle: 'Tuyệt vời! Bạn vừa dọn được',
+        filesWord: 'tệp',
+        recordTitle: 'Kỷ lục dọn dẹp mới!',
+        recordSub: 'Nhiều dung lượng nhất trong một lần dọn.',
+        deletedTip: 'Ảnh đã chuyển vào mục "Đã xóa gần đây" trong 30 ngày. Mở Ảnh để xóa vĩnh viễn ngay nếu cần.',
+        doneBtn: 'Hoàn tất',
+        swipeTitle: 'Vuốt để dọn',
+        viewAll: 'Xem tất cả ›',
+        quickSetTitle: 'Tạo bộ dọn nhanh',
+        setOld: 'Ảnh cũ',
+        setSelfie: 'Selfie',
+        setRandom: 'Ngẫu nhiên',
+        albumsTitle: 'Album (14)',
+        photosWord: 'ảnh',
+        stampDel: 'XÓA',
+        stampKeep: 'GIỮ',
+        swipeEndTitle: 'Xong {name}!',
+        swipeEndSub: 'Đã chọn {n} ảnh để xóa',
+        reviewAndDelete: 'Xem lại & xóa',
+        goBack: 'Quay lại',
+        trashSheetTitle: 'Đã chọn xóa',
+        deleteCountBtn: 'Xóa {n} ảnh ({mb} MB)',
+        restoreAll: 'Khôi phục tất cả',
+        statsTitle: 'Thống kê',
+        totalFreedLabel: 'Tổng đã giải phóng',
+        weekGain: '+8,1 GB tuần này',
+        equivPhotos: '≈ 30.000 bức ảnh',
+        statDayTitle: 'Thứ Hai',
+        statDaySub: 'Chăm nhất • 4 lần',
+        statPeakTitle: 'Tháng 7',
+        statPeakSub: 'Tháng đỉnh • +8,1 GB',
+        statDelTitle: 'Ảnh màn hình',
+        statDelSub: 'Xóa nhiều • 3.452',
+        statStreakTitle: 'Chuỗi 6 ngày',
+        statStreakSub: 'Kỷ lục: 11 ngày',
+        achTitle: 'Thành tựu',
+        proBannerTitle: 'Mua một lần — dùng cả iPhone & Mac',
+        proBannerSub: 'Không gói tuần • Không quảng cáo',
+        upgradeBtn: 'Nâng cấp',
+        secClean: 'Dọn dẹp',
+        rowProtect: 'Vùng bảo vệ (Ảnh yêu thích)',
+        valOn: 'Bật',
+        rowCompress: 'Nén video mặc định',
+        val1080: '1080p',
+        rowSkipRecent: 'Bỏ qua ảnh mới chụp',
+        val48h: '48 giờ',
+        secDevice: 'Thiết bị',
+        rowTransfer: 'Gửi file iPhone ↔ Mac',
+        badgeNew: 'Mới',
+        rowCacheGuide: 'Hướng dẫn dọn cache ứng dụng',
+        secOther: 'Khác',
+        rowLang: 'Ngôn ngữ',
+        valLang: 'Tiếng Việt',
+        rowPrivacy: 'Quyền riêng tư (100% tại máy)',
+        rowRate: 'Đánh giá ứng dụng',
+        settingsFooter: '1.0 • 100% xử lý trên máy',
+        toastUpdated: 'Đã cập nhật tùy chọn',
+        toastDeleted: 'Đã chuyển vào Đã xóa gần đây!',
+        scenes: {
+          splash: {
+            nav: 'Splash',
+            title: 'Màn khởi động',
+            bullets: [
+              'Logo squircle nổi bật cùng ánh sáng dịu nhẹ.',
+              'Nhấn mạnh cam kết xử lý 100% ngay trên máy.',
+              'Tự động chuyển vào màn hình chính sau 1,3 giây.'
+            ],
+            hintTitle: 'Gợi ý thao tác',
+            hint: 'Nhấn chọn lại Splash bên trái bất kỳ lúc nào để xem lại hiệu ứng mở app.'
+          },
+          home: {
+            nav: 'Dọn dẹp',
+            title: 'Màn chính & Xấp thư mục',
+            bullets: [
+              'Thanh dung lượng 68% có hoạt họa mượt khi mở app.',
+              'Hiển thị rõ 23,5 GB • 1.284 tệp có thể dọn ngay.',
+              'Xấp thư mục 5 lớp với tai nối cong liền khối.'
+            ],
+            hintTitle: 'Gợi ý thao tác',
+            hint: 'Kéo thẻ Ảnh sang trái/phải hoặc bấm các tai Video, Tệp lớn ở phía sau để chuyển nhóm. Bấm Dọn thông minh để thử luồng dọn.'
+          },
+          cleanResult: {
+            nav: 'Kết quả dọn',
+            title: 'Đếm số & Hoàn tất',
+            bullets: [
+              'Bộ đếm mượt 0 → 23,5 GB đồng bộ thanh nút Hoàn tất.',
+              'Vòng tròn ánh sáng đồng tâm tạo cảm giác nhẹ nhõm.',
+              'Thẻ Kỷ lục mới trượt lên khi đạt 100%.'
+            ],
+            hintTitle: 'Gợi ý thao tác',
+            hint: 'Chờ thanh Hoàn tất chạy đầy 100% rồi bấm để xem bộ nhớ giảm từ 68% xuống 59%.'
+          },
+          gallery: {
+            nav: 'Thư viện vuốt',
+            title: 'Chọn tháng & Album',
+            bullets: [
+              'Danh sách tháng 2026 cuộn ngang có vòng tiến độ.',
+              'Bộ dọn nhanh 3 nhóm: Ảnh cũ, Selfie, Ngẫu nhiên.',
+              'Chồng thẻ Album xếp lớp tương tác giống màn chính.'
+            ],
+            hintTitle: 'Gợi ý thao tác',
+            hint: 'Chạm vào thẻ Tháng 7 hoặc bộ dọn nhanh để mở màn vuốt ảnh trực tiếp.'
+          },
+          swipe: {
+            nav: 'Vuốt ảnh',
+            title: 'Vuốt Xóa / Giữ ảnh',
+            bullets: [
+              'Kéo ảnh sang trái (XÓA) hoặc phải (GIỮ) như Tinder.',
+              'Hỗ trợ nút Hoàn tác và xem lại Giỏ rác trước khi xóa.',
+              'Bộ đếm MB giải phóng và thanh tiến độ cập nhật tức thì.'
+            ],
+            hintTitle: 'Gợi ý thao tác',
+            hint: 'Kéo ảnh hoặc bấm ✕ / ✓, sau đó bấm vào biểu tượng thùng rác góc trên phải để xem lại ảnh đã chọn.'
+          },
+          stats: {
+            nav: 'Thống kê',
+            title: 'Thống kê & Thành tựu',
+            bullets: [
+              'Tổng 67,4 GB đã giải phóng với biểu đồ cột 7 ngày.',
+              '4 thẻ thói quen nổi bật + chuỗi ngày dọn liên tiếp.',
+              'Bộ 6 huy hiệu 3D nổi khối kèm bóng đổ ánh sáng.'
+            ],
+            hintTitle: 'Gợi ý thao tác',
+            hint: 'Chuyển màu chủ đạo ở thanh trên (Xanh dương / Teal / Indigo) để xem bảng màu đồng bộ biểu đồ và huy hiệu.'
+          },
+          settings: {
+            nav: 'Cài đặt',
+            title: 'Cài đặt & Nâng cấp Pro',
+            bullets: [
+              'Thẻ Universal Pro mua một lần dùng cả iPhone & Mac.',
+              'Danh sách nhóm chuẩn iOS gọn gàng, khoảng thở hợp lý.',
+              'Tích hợp tính năng gửi file iPhone ↔ Mac.'
+            ],
+            hintTitle: 'Gợi ý thao tác',
+            hint: 'Chạm vào dòng Ngôn ngữ để chuyển nhanh giữa Tiếng Việt và English.'
+          }
+        }
+      },
+      en: {
+        prototypeTag: '• iOS prototype',
+        demoTour: '▶ Demo tour',
+        stopTour: '■ Stop tour',
+        heroTagline: 'Clean storage.\nLighter iPhone.',
+        navHeading: 'Screens',
+        watchingEyebrow: 'Now viewing',
+        galleryHeading: 'All screens',
+        gallerySub: 'Click any preview screen to jump straight to it on the interactive iPhone above.',
+        splashSub: 'Smart storage cleaner',
+        splashFoot: '100% processed on iPhone',
+        storageTitle: 'Storage',
+        proBadge: 'Pro',
+        usedLabel: 'Used',
+        freeLabel: 'Free',
+        readyLabel: 'Ready to clean',
+        readyMeta: '1,284 files • Safe & reversible',
+        smartClean: 'Smart Clean',
+        cleanDoneTitle: 'All clean!',
+        cleanDoneSub: 'Freed 23.5 GB today',
+        rescanBtn: 'Scan again',
+        categoriesTitle: 'Categories',
+        categoriesHint: 'Drag or tap to switch',
+        canCleanWord: 'reclaimable',
+        totalFiles: 'Total files',
+        usingSpace: 'Storage used',
+        optimized: 'Optimized',
+        tabHome: 'Cleaner',
+        tabSwipe: 'Swipe',
+        tabStats: 'Stats',
+        tabSettings: 'Settings',
+        wowTitle: 'Wow! You just cleaned',
+        filesWord: 'files',
+        recordTitle: 'New Clean-Up Record!',
+        recordSub: 'Most space freed in a single session.',
+        deletedTip: 'Photos stay in "Recently Deleted" for 30 days. Empty it in Photos to free space immediately.',
+        doneBtn: 'Done',
+        swipeTitle: 'Swipe to Clean',
+        viewAll: 'View All ›',
+        quickSetTitle: 'Build a Cleanup Set',
+        setOld: 'Old Photos',
+        setSelfie: 'Selfies',
+        setRandom: 'Random',
+        albumsTitle: 'Albums (14)',
+        photosWord: 'photos',
+        stampDel: 'DELETE',
+        stampKeep: 'KEEP',
+        swipeEndTitle: 'Finished {name}!',
+        swipeEndSub: 'Selected {n} photos to delete',
+        reviewAndDelete: 'Review & delete',
+        goBack: 'Go back',
+        trashSheetTitle: 'Marked for deletion',
+        deleteCountBtn: 'Delete {n} photos ({mb} MB)',
+        restoreAll: 'Restore all',
+        statsTitle: 'Stats',
+        totalFreedLabel: 'Total freed',
+        weekGain: '+8.1 GB this week',
+        equivPhotos: '≈ 30,000 photos',
+        statDayTitle: 'Monday',
+        statDaySub: 'Most active • 4 times',
+        statPeakTitle: 'July',
+        statPeakSub: 'Peak month • +8.1 GB',
+        statDelTitle: 'Screenshots',
+        statDelSub: 'Most deleted • 3,452',
+        statStreakTitle: '6-day streak',
+        statStreakSub: 'Record: 11 days',
+        achTitle: 'Achievements',
+        proBannerTitle: 'One-time purchase — iPhone & Mac',
+        proBannerSub: 'No weekly trap • Zero ads',
+        upgradeBtn: 'Upgrade',
+        secClean: 'Cleanup',
+        rowProtect: 'Protection Zone (Favorites)',
+        valOn: 'On',
+        rowCompress: 'Default video compression',
+        val1080: '1080p',
+        rowSkipRecent: 'Skip recent photos',
+        val48h: '48 hours',
+        secDevice: 'Devices',
+        rowTransfer: 'Fast Send iPhone ↔ Mac',
+        badgeNew: 'New',
+        rowCacheGuide: 'App cache cleanup guide',
+        secOther: 'General',
+        rowLang: 'Language',
+        valLang: 'English',
+        rowPrivacy: 'Privacy (100% On-Device)',
+        rowRate: 'Rate app',
+        settingsFooter: '1.0 • 100% on-device processing',
+        toastUpdated: 'Preference updated',
+        toastDeleted: 'Moved to Recently Deleted!',
+        scenes: {
+          splash: {
+            nav: 'Splash',
+            title: 'Splash Screen',
+            bullets: [
+              'Glowing squircle emblem on a calm gradient canvas.',
+              'Reinforces 100% on-device privacy from launch.',
+              'Auto-transitions smoothly to Storage after 1.3s.'
+            ],
+            hintTitle: 'Try it',
+            hint: 'Click Splash in the left rail anytime to replay the opening animation.'
+          },
+          home: {
+            nav: 'Cleaner',
+            title: 'Home & Stacked Folder Deck',
+            bullets: [
+              'Animated 68% storage pill bar with glass percentage badge.',
+              'Clear 23.5 GB • 1,284 files ready to reclaim safely.',
+              '5-layer interactive folder deck with concave tab fillets.'
+            ],
+            hintTitle: 'Try it',
+            hint: 'Drag the front card left/right or tap back tabs (Video, Large Files) to cycle. Tap Smart Clean to run cleanup.'
+          },
+          cleanResult: {
+            nav: 'Clean Result',
+            title: 'Count-up & Progress Done',
+            bullets: [
+              'Smooth 0 → 23.5 GB count-up synced with Done button fill.',
+              'Soft concentric radial rings celebrate freed space.',
+              'New Record card slides up once progress hits 100%.'
+            ],
+            hintTitle: 'Try it',
+            hint: 'Wait for the Done button to reach 100%, then tap it to watch storage drop from 68% to 59%.'
+          },
+          gallery: {
+            nav: 'Swipe Gallery',
+            title: 'Months & Albums',
+            bullets: [
+              'Horizontal snap-scroll 2026 month cards with progress rings.',
+              '3 quick cleanup sets: Old Photos, Selfies, Random.',
+              'Interactive stacked Album deck at the bottom.'
+            ],
+            hintTitle: 'Try it',
+            hint: 'Tap July or any quick set card to open the swipe deck.'
+          },
+          swipe: {
+            nav: 'Swipe Deck',
+            title: 'Tinder-Style Photo Review',
+            bullets: [
+              'Drag left (DELETE) or right (KEEP) with real tilt & stamps.',
+              'Undo button and Trash review sheet before final removal.',
+              'Live MB freed badge and top progress bar.'
+            ],
+            hintTitle: 'Try it',
+            hint: 'Drag the photo or tap ✕ / ✓, then tap the top-right trash pill to inspect deleted items.'
+          },
+          stats: {
+            nav: 'Stats',
+            title: 'Stats & 3D Achievements',
+            bullets: [
+              '67.4 GB total freed with 7-day activity bar chart.',
+              '2×2 insight grid including streak and top month.',
+              '3D faceted achievement badges with specular highlights.'
+            ],
+            hintTitle: 'Try it',
+            hint: 'Switch the accent colors in the top bar to see charts and UI update harmoniously.'
+          },
+          settings: {
+            nav: 'Settings',
+            title: 'Settings & Universal Pro',
+            bullets: [
+              'One-time Universal Pro unlock for both iPhone & Mac.',
+              'Clean iOS grouped rows with crisp colored icon tiles.',
+              'Built-in iPhone ↔ Mac fast transfer shortcut.'
+            ],
+            hintTitle: 'Try it',
+            hint: 'Tap the Language row to toggle between English and Vietnamese.'
+          }
+        }
+      }
+    };
+
+    function t(key) {
+      return I18N[state.lang][key] ?? key;
+    }
+
+    // Consistent Dataset (Sum = 23.5 GB)
+    const FOLDERS = [
+      {
+        id: 'photos',
+        tabVi: 'Ảnh', tabEn: 'Photos',
+        titleVi: 'Ảnh', titleEn: 'Photos',
+        files: 12486, usedGB: 98.4, cleanGB: 11.2, optStr: '740 MB',
+        thumb1: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#CBD5E1"/><rect x="10" y="10" width="60" height="44" rx="6" fill="#94A3B8" opacity="0.5"/><circle cx="44" cy="48" r="17" fill="#F59E0B"/><circle cx="40" cy="30" r="12" fill="#FBBF24"/><circle cx="36" cy="28" r="2.2" fill="#111827"/><circle cx="44" cy="28" r="2.2" fill="#111827"/><circle cx="38" cy="48" r="3" fill="#DC2626"/><circle cx="49" cy="52" r="2.5" fill="#2563EB"/></svg>`,
+        thumb2: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="url(#g-july)"/><circle cx="56" cy="24" r="10" fill="#FFFBEB"/><path d="M0 55 Q40 44 80 56 L80 80 L0 80 Z" fill="#451A03" opacity="0.8"/></svg>`
+      },
+      {
+        id: 'videos',
+        tabVi: 'Video', tabEn: 'Videos',
+        titleVi: 'Video', titleEn: 'Videos',
+        files: 218, usedGB: 52.6, cleanGB: 7.9, optStr: '1,2 GB',
+        thumb1: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="url(#g-vid)"/><path d="M0 46 L26 16 L46 42 L68 20 L80 38 L80 54 L0 54 Z" fill="#92400E" opacity="0.72"/><path d="M0 50 Q40 42 80 50 L80 80 L0 80 Z" fill="#14B8A6"/></svg>`,
+        thumb2: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#0F172A"/><circle cx="40" cy="40" r="18" fill="#38BDF8" opacity="0.3"/><polygon points="35,30 52,40 35,50" fill="#FFFFFF"/></svg>`
+      },
+      {
+        id: 'large',
+        tabVi: 'Tệp lớn', tabEn: 'Large Files',
+        titleVi: 'Tệp lớn', titleEn: 'Large Files',
+        files: 42, usedGB: 14.3, cleanGB: 3.6, optStr: '620 MB',
+        thumb1: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#DBEAFE"/><rect x="16" y="16" width="48" height="48" rx="10" fill="#2563FF"/><rect x="24" y="28" width="24" height="5" rx="2.5" fill="white"/><rect x="24" y="38" width="32" height="5" rx="2.5" fill="white" opacity="0.7"/></svg>`,
+        thumb2: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#E0E7FF"/><rect x="20" y="18" width="40" height="44" rx="8" fill="#4F46E5"/></svg>`
+      },
+      {
+        id: 'calendar',
+        tabVi: 'Lịch', tabEn: 'Calendar',
+        titleVi: 'Lịch & Danh bạ', titleEn: 'Calendar & Contacts',
+        files: 312, usedGB: 0.2, cleanGB: 0.2, optStr: '19 MB',
+        isItems: true,
+        thumb1: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#E0E7FF"/><rect x="14" y="18" width="52" height="46" rx="10" fill="white"/><rect x="14" y="18" width="52" height="16" rx="6" fill="#2563FF"/><text x="40" y="54" text-anchor="middle" font-size="20" font-weight="700" fill="#0B1220">14</text></svg>`,
+        thumb2: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#EEF3FF"/><circle cx="40" cy="34" r="10" fill="#5B8CFF"/><path d="M22 60a18 18 0 0 1 36 0" fill="#2563FF"/></svg>`
+      },
+      {
+        id: 'docs',
+        tabVi: 'Tài liệu', tabEn: 'Documents',
+        titleVi: 'Tài liệu', titleEn: 'Documents',
+        files: 129, usedGB: 3.2, cleanGB: 0.6, optStr: '180 MB',
+        thumb1: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#F1F5F9"/><rect x="18" y="12" width="44" height="56" rx="8" fill="white" stroke="#CBD5E1" stroke-width="2"/><rect x="26" y="26" width="28" height="4" rx="2" fill="#2563FF"/><rect x="26" y="36" width="22" height="4" rx="2" fill="#94A3B8"/></svg>`,
+        thumb2: `<svg viewBox="0 0 80 80" width="100%" height="100%"><rect width="80" height="80" fill="#E2E8F0"/><rect x="20" y="16" width="40" height="48" rx="6" fill="#FFFFFF"/></svg>`
+      }
+    ];
+
+    const MONTHS = [
+      { id: 'th7', nameVi: 'Tháng 7', nameEn: 'July', count: 376, sizeGB: 1.05, pct: 40,
+        art: `<svg viewBox="0 0 128 168" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="128" height="168" fill="url(#g-july)"/><circle cx="90" cy="54" r="19" fill="#FFFBEB" opacity="0.95"/><rect x="0" y="76" width="128" height="32" fill="#92400E" opacity="0.45"/><path d="M0 108 Q64 96 128 112 L128 168 L0 168 Z" fill="#78350F" opacity="0.8"/><circle cx="54" cy="112" r="5" fill="#1C1917"/><circle cx="67" cy="114" r="4.5" fill="#1C1917"/><path d="M46 132 Q60 116 74 132 Z" fill="#1C1917"/></svg>` },
+      { id: 'th6', nameVi: 'Tháng 6', nameEn: 'June', count: 65, sizeMB: 188, pct: 100,
+        art: `<svg viewBox="0 0 128 168" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="128" height="168" fill="#1E293B"/><circle cx="32" cy="70" r="24" fill="#F472B6"/><circle cx="68" cy="64" r="26" fill="#C084FC"/><circle cx="98" cy="76" r="22" fill="#E879F9"/><circle cx="24" cy="108" r="25" fill="#A855F7"/><circle cx="64" cy="104" r="26" fill="#EC4899"/><circle cx="98" cy="114" r="24" fill="#818CF8"/></svg>` },
+      { id: 'th5', nameVi: 'Tháng 5', nameEn: 'May', count: 107, sizeMB: 296, pct: 0,
+        art: `<svg viewBox="0 0 128 168" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="128" height="168" fill="url(#g-may)"/><ellipse cx="64" cy="104" rx="28" ry="22" fill="#EA8C38"/><ellipse cx="62" cy="114" rx="18" ry="14" fill="#FFFBEB"/><polygon points="46,68 40,44 58,58" fill="#D97706"/><polygon points="76,64 86,42 86,66" fill="#D97706"/><circle cx="64" cy="74" r="19" fill="#F59E0B"/><ellipse cx="64" cy="81" rx="11" ry="9" fill="#FFFBEB"/><circle cx="57" cy="72" r="2.2" fill="#0B1220"/><circle cx="71" cy="72" r="2.2" fill="#0B1220"/></svg>` },
+      { id: 'th4', nameVi: 'Tháng 4', nameEn: 'April', count: 212, sizeMB: 640, pct: 15,
+        art: `<svg viewBox="0 0 128 168" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="128" height="168" fill="url(#g-april)"/><circle cx="38" cy="46" r="16" fill="#E0F2FE" opacity="0.85"/><path d="M0 116 L44 68 L84 114 L128 76 L128 168 L0 168 Z" fill="#0C4A6E" opacity="0.75"/></svg>` },
+      { id: 'th3', nameVi: 'Tháng 3', nameEn: 'March', count: 94, sizeMB: 270, pct: 0,
+        art: `<svg viewBox="0 0 128 168" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="128" height="168" fill="url(#g-march)"/><circle cx="64" cy="94" r="34" fill="#FFFBEB"/><circle cx="64" cy="94" r="26" fill="#78350F"/></svg>` }
+    ];
+
+    const ALBUMS = [
+      { id: 'fav', nameVi: 'Yêu thích', nameEn: 'Favorites', size: '7,34 GB', count: 142,
+        art: `<svg viewBox="0 0 350 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="350" height="180" fill="url(#g-arch)"/><rect x="0" y="52" width="236" height="128" fill="#B6A994"/><polygon points="0,52 118,18 236,52" fill="#475569"/><rect x="20" y="72" width="26" height="44" rx="13" fill="#475569" opacity="0.65"/><rect x="64" y="72" width="26" height="44" rx="13" fill="#475569" opacity="0.65"/><rect x="108" y="72" width="26" height="44" rx="13" fill="#475569" opacity="0.65"/><rect x="152" y="72" width="26" height="44" rx="13" fill="#475569" opacity="0.65"/><polygon points="184,180 284,68 350,180" fill="#64748B" opacity="0.45"/><line x1="284" y1="68" x2="224" y2="180" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/><line x1="284" y1="68" x2="270" y2="180" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/><line x1="284" y1="68" x2="314" y2="180" stroke="white" stroke-opacity="0.55" stroke-width="1.5"/></svg>` },
+      { id: 'recents', nameVi: 'Gần đây', nameEn: 'Recents', size: '19,2 GB', count: 376,
+        art: `<svg viewBox="0 0 350 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="350" height="180" fill="#2563FF"/><circle cx="245" cy="60" r="35" fill="#FDE68A"/><path d="M0 115 Q125 80 245 115 T350 105 L350 180 L0 180 Z" fill="#1D4ED8"/></svg>` },
+      { id: 'downloads', nameVi: 'Tải về', nameEn: 'Downloads', size: '3,12 GB', count: 84,
+        art: `<svg viewBox="0 0 350 180" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="350" height="180" fill="#0EA5A0"/><path d="M0 120 L110 60 L220 125 L350 72 L350 180 L0 180 Z" fill="#0B8480"/></svg>` }
+    ];
+
+    // 8 Swipeable SVG Photos (sunset, hydrangea, corgi, coffee, screenshot, mountain, city street, snowy peak)
+    const SWIPE_PHOTOS = [
+      { id: 1, name: 'IMG_4821.HEIC', mb: 4.2, date: '14/07/2026', tagVi: 'Ảnh tương tự', tagEn: 'Similar photo',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="url(#g-sw1)"/><circle cx="160" cy="180" r="46" fill="#FEF3C7" opacity="0.95"/><rect x="0" y="215" width="320" height="185" fill="#1E293B" opacity="0.6"/><ellipse cx="160" cy="248" rx="70" ry="8" fill="#FDE68A" opacity="0.45"/><path d="M0 320 Q100 298 200 322 T320 310 L320 400 L0 400 Z" fill="#0B1220" opacity="0.82"/></svg>` },
+      { id: 2, name: 'IMG_4822.HEIC', mb: 3.8, date: '14/07/2026', tagVi: 'Chụp liên tiếp', tagEn: 'Burst shot',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="#1E293B"/><circle cx="80" cy="145" r="64" fill="#F472B6"/><circle cx="170" cy="130" r="70" fill="#C084FC"/><circle cx="250" cy="160" r="62" fill="#E879F9"/><circle cx="70" cy="240" r="66" fill="#A855F7"/><circle cx="165" cy="235" r="68" fill="#EC4899"/><circle cx="255" cy="255" r="64" fill="#818CF8"/></svg>` },
+      { id: 3, name: 'IMG_4790.HEIC', mb: 4.6, date: '11/07/2026', tagVi: 'Hơi mờ nhẹ', tagEn: 'Slightly blurry',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="url(#g-may)"/><ellipse cx="160" cy="250" rx="68" ry="54" fill="#EA8C38"/><ellipse cx="156" cy="272" rx="44" ry="34" fill="#FFFBEB"/><polygon points="114,162 100,104 144,138" fill="#D97706"/><polygon points="190,152 214,98 214,158" fill="#D97706"/><circle cx="160" cy="176" r="46" fill="#F59E0B"/><ellipse cx="160" cy="192" rx="26" ry="22" fill="#FFFBEB"/><circle cx="143" cy="172" r="5" fill="#0B1220"/><circle cx="177" cy="172" r="5" fill="#0B1220"/></svg>` },
+      { id: 4, name: 'IMG_4744.HEIC', mb: 3.4, date: '09/07/2026', tagVi: 'Ảnh tương tự', tagEn: 'Similar photo',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="url(#g-march)"/><circle cx="160" cy="215" r="88" fill="#FFFBEB"/><circle cx="160" cy="215" r="68" fill="#78350F"/><path d="M134 210 C148 188 172 188 186 210 C172 232 148 232 134 210 Z" fill="#FDE68A" opacity="0.8"/><rect x="238" y="202" width="30" height="26" rx="13" fill="none" stroke="#FFFBEB" stroke-width="10"/></svg>` },
+      { id: 5, name: 'PNG_0912.PNG', mb: 2.1, date: '05/07/2026', tagVi: 'Chụp màn hình', tagEn: 'Screenshot',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="#E2E8F0"/><rect x="34" y="44" width="252" height="312" rx="22" fill="#FFFFFF"/><rect x="58" y="76" width="120" height="16" rx="8" fill="#0B1220" opacity="0.85"/><rect x="58" y="108" width="204" height="72" rx="14" fill="#F1F5F9"/><rect x="58" y="198" width="160" height="12" rx="6" fill="#94A3B8" opacity="0.5"/><rect x="58" y="222" width="190" height="12" rx="6" fill="#94A3B8" opacity="0.35"/><rect x="58" y="276" width="204" height="44" rx="22" fill="#2563FF" opacity="0.88"/></svg>` },
+      { id: 6, name: 'IMG_4688.HEIC', mb: 5.1, date: '04/07/2026', tagVi: 'Ảnh nét đẹp', tagEn: 'Sharp shot',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="url(#g-sw4)"/><path d="M0 260 L92 152 L180 260 Z" fill="#0F766E" opacity="0.72"/><path d="M120 274 L228 134 L320 274 Z" fill="#115E59" opacity="0.88"/><rect x="0" y="268" width="320" height="132" fill="#064E3B"/></svg>` },
+      { id: 7, name: 'IMG_4610.HEIC', mb: 4.5, date: '02/07/2026', tagVi: 'Phố đêm', tagEn: 'Night street',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="url(#g-sw7)"/><rect x="26" y="110" width="66" height="220" rx="4" fill="#1E293B"/><rect x="110" y="74" width="84" height="256" rx="4" fill="#0F172A"/><rect x="212" y="130" width="76" height="200" rx="4" fill="#1E293B"/><rect x="128" y="96" width="14" height="18" fill="#FDE047" opacity="0.85"/><rect x="158" y="96" width="14" height="18" fill="#38BDF8" opacity="0.85"/><rect x="128" y="130" width="14" height="18" fill="#F472B6" opacity="0.85"/><rect x="0" y="325" width="320" height="75" fill="#090D16"/><ellipse cx="160" cy="360" rx="110" ry="10" fill="#5B8CFF" opacity="0.35"/></svg>` },
+      { id: 8, name: 'IMG_4550.HEIC', mb: 3.9, date: '01/07/2026', tagVi: 'Chụp trùng', tagEn: 'Duplicate',
+        svg: `<svg viewBox="0 0 320 400" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><rect width="320" height="400" fill="url(#g-sw8)"/><polygon points="0,330 110,130 220,330" fill="#64748B"/><polygon points="110,130 78,190 108,182 126,198 144,188" fill="#FFFFFF"/><polygon points="115,345 225,150 320,345" fill="#475569"/><polygon points="225,150 194,205 224,198 240,210 256,200" fill="#FFFFFF"/><rect x="0" y="330" width="320" height="70" fill="#334155"/></svg>` }
+    ];
+
+    function getSwipeSourceInfo() {
+      const m = MONTHS.find(x => x.id === state.swipe.source);
+      if (m) return { name: state.lang === 'vi' ? m.nameVi : m.nameEn, totalCount: m.count };
+      const a = ALBUMS.find(x => x.id === state.swipe.source);
+      if (a) return { name: state.lang === 'vi' ? a.nameVi : a.nameEn, totalCount: a.count };
+      const sets = {
+        old: { name: t('setOld'), totalCount: 412 },
+        selfie: { name: t('setSelfie'), totalCount: 184 },
+        random: { name: t('setRandom'), totalCount: 50 }
+      };
+      return sets[state.swipe.source] || { name: state.lang === 'vi' ? 'Tháng 7' : 'July', totalCount: 376 };
+    }
+
+    function phoneChrome(inner, { tab = state.tab, showTabBar = true, preview = false } = {}) {
+      const tabs = [
+        { id: 'home', ic: 'rocket', label: t('tabHome') },
+        { id: 'gallery', ic: 'hand-pointer', label: t('tabSwipe') },
+        { id: 'stats', ic: 'bar-chart', label: t('tabStats') },
+        { id: 'settings', ic: 'settings', label: t('tabSettings') }
+      ];
+
+      const tabHtml = showTabBar ? `
+        <nav class="floating-tab-bar" aria-label="Tab bar">
+          ${tabs.map(tb => `
+            <button type="button" class="tab-btn ${tab === tb.id ? 'active' : ''}" data-action="go" data-screen="${tb.id}" aria-label="${tb.label}">
+              ${icon(tb.ic, 21)}
+              <span>${tb.label}</span>
+            </button>
+          `).join('')}
+        </nav>` : '';
+
+      return `
+        <div class="status-bar">
+          <span class="tabular">9:41</span>
+          <div class="dynamic-island"><div class="di-lens"></div></div>
+          <div class="status-icons" aria-hidden="true">
+            <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+              <rect x="0" y="7" width="2.8" height="4" rx="1"/><rect x="4.2" y="5" width="2.8" height="6" rx="1"/>
+              <rect x="8.4" y="2.5" width="2.8" height="8.5" rx="1"/><rect x="12.6" y="0" width="2.8" height="11" rx="1"/>
+            </svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M1.5 3.6C4.8 0.8 10.2 0.8 13.5 3.6"/><path d="M3.8 6.2C5.9 4.4 9.1 4.4 11.2 6.2"/><circle cx="7.5" cy="9.2" r="1.1" fill="currentColor" stroke="none"/>
+            </svg>
+            <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+              <rect x="0.75" y="1" width="19.5" height="10" rx="2.8" stroke="currentColor" stroke-width="1.3" opacity="0.45"/>
+              <rect x="2.3" y="2.6" width="15.5" height="6.8" rx="1.6" fill="currentColor"/>
+              <path d="M21.5 4.2v3.6a1.4 1.4 0 0 0 0-3.6z" fill="currentColor" opacity="0.45"/>
+            </svg>
+          </div>
+        </div>
+        <div class="screen-body">
+          ${inner}
+        </div>
+        ${tabHtml}
+        <div class="home-indicator"></div>
+      `;
+    }
+
+    function screenSplash({ preview = false } = {}) {
+      const inner = `
+        <div class="splash-wrap">
+          <div></div>
+          <div class="splash-center">
+            <div class="splash-logo">${icon('sparkles', 40)}</div>
+            <div class="splash-brand">${BRAND}</div>
+            <div class="splash-sub">${t('splashSub')}</div>
+          </div>
+          <div class="splash-footer">
+            ${icon('lock', 13)}
+            <span>${t('splashFoot')}</span>
+          </div>
+        </div>
+      `;
+      return phoneChrome(inner, { showTabBar: false, preview });
+    }
+
+    function renderFolderDeckHTML() {
+      return state.folderOrder.map((folderIdx, depth) => {
+        const f = FOLDERS[folderIdx];
+        const tabText = state.lang === 'vi' ? f.tabVi : f.tabEn;
+        const titleText = state.lang === 'vi' ? f.titleVi : f.titleEn;
+        const isFront = depth === 0;
+        const countWord = f.isItems ? (state.lang === 'vi' ? 'mục' : 'items') : (state.lang === 'vi' ? 'tệp' : 'files');
+        const usedVal = state.lang === 'vi' ? `${fmt(f.usedGB, 1)} GB` : `${fmt(f.usedGB, 1)} GB`;
+        const optVal = state.lang === 'vi' ? f.optStr : f.optStr.replace(',', '.');
+
+        return `
+          <div class="folder-item" data-depth="${depth}" data-folder-idx="${folderIdx}" ${isFront ? 'data-role="front-folder"' : `data-action="folder-front" data-idx="${folderIdx}"`}>
+            <div class="folder-ear">${isFront ? '&nbsp;' : tabText}</div>
+            <div class="folder-body">
+              <div class="folder-top" style="opacity:${isFront ? 1 : 0};">
+                <div>
+                  <h3 class="title2">${titleText}</h3>
+                  <div class="opt-chip">
+                    <strong>+${fmt(f.cleanGB, 1)} GB</strong>
+                    <span>${t('canCleanWord')}</span>
+                  </div>
+                </div>
+                <div class="thumb-pair">
+                  <div class="thumb-back">${f.thumb2}</div>
+                  <div class="thumb-front">${f.thumb1}</div>
+                </div>
+              </div>
+              <div class="folder-metrics" style="opacity:${isFront ? 1 : 0};">
+                <div>
+                  <div class="metric-label">${t('totalFiles')}</div>
+                  <div class="metric-val tabular">${fmt(f.files)}</div>
+                </div>
+                <div>
+                  <div class="metric-label">${t('usingSpace')}</div>
+                  <div class="metric-val tabular">${usedVal}</div>
+                </div>
+                <div>
+                  <div class="metric-label">${t('optimized')}</div>
+                  <div class="metric-val tabular">${optVal}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function screenHome({ preview = false } = {}) {
+      const usedGB = state.cleaned ? 150.5 : state.storage.used;
+      const freeGB = state.storage.total - usedGB;
+      const pct = Math.round((usedGB / state.storage.total) * 100);
+      const startPct = preview ? pct : (state.cleaned ? 68 : (state.homeAnimatedOnce ? pct : 0));
+
+      const summaryHtml = state.cleaned ? `
+        <div class="card summary-card">
+          <div class="section-label">${t('readyLabel')}</div>
+          <div class="summary-row">
+            <div class="icon-tile-44" style="background:var(--success-50);color:var(--success);">${icon('check', 22)}</div>
+            <div>
+              <div class="summary-big">${t('cleanDoneTitle')}</div>
+              <div class="summary-sub tabular">${t('cleanDoneSub')}</div>
+            </div>
+          </div>
+          <button type="button" class="secondary-btn" data-action="rescan">
+            ${icon('sparkles', 18)}
+            <span>${t('rescanBtn')}</span>
+          </button>
+        </div>` : `
+        <div class="card summary-card">
+          <div class="summary-sparkles">${icon('sparkles', 42)}</div>
+          <div class="section-label">${t('readyLabel')}</div>
+          <div class="summary-row">
+            <div class="icon-tile-44">${icon('database', 22)}</div>
+            <div>
+              <div class="summary-big tabular">${fmt(23.5, 1)} GB</div>
+              <div class="summary-sub tabular">${t('readyMeta')}</div>
+            </div>
+          </div>
+          <button type="button" class="primary-btn" data-action="smart-clean">
+            ${icon('sparkles', 19)}
+            <span>${t('smartClean')}</span>
+          </button>
+        </div>`;
+
+      const inner = `
+        <div class="screen-scroll has-tabs">
+          <div class="home-header">
+            <h1 class="large-title">${t('storageTitle')}</h1>
+            <button type="button" class="pro-pill" data-action="go" data-screen="settings">
+              ${icon('star', 14)}
+              <span>${t('proBadge')}</span>
+            </button>
+          </div>
+
+          <div class="card storage-card">
+            <div class="storage-top">
+              <strong>iPhone 15 Pro</strong>
+              <span class="tabular">${state.storage.total} GB</span>
+            </div>
+            <div class="pill-track">
+              <div class="pill-fill" data-role="storage-fill" data-target="${pct}" style="width:${startPct}%;">
+                <span class="pill-badge tabular" data-role="storage-pct">${pct}%</span>
+              </div>
+            </div>
+            <div class="storage-legend tabular">
+              <span><span class="legend-dot" style="background:var(--accent);"></span>${t('usedLabel')} <strong style="color:var(--ink-900);">${fmt(usedGB, state.cleaned ? 1 : 0)} GB</strong></span>
+              <span><span class="legend-dot" style="background:#FFFFFF;border:1.5px solid var(--ink-300);"></span>${t('freeLabel')} <strong style="color:var(--ink-900);">${fmt(freeGB, state.cleaned ? 1 : 0)} GB</strong></span>
+            </div>
+          </div>
+
+          ${summaryHtml}
+
+          <div class="section-head">
+            <span class="section-label">${t('categoriesTitle')}</span>
+            <span class="hint-text">${t('categoriesHint')}</span>
+          </div>
+
+          <div class="folder-deck" data-role="folder-deck">
+            ${renderFolderDeckHTML()}
+          </div>
+        </div>
+      `;
+      return phoneChrome(inner, { tab: 'home', showTabBar: true, preview });
+    }
+
+    function screenCleanResult({ preview = false } = {}) {
+      const doneFinal = preview || REDUCED_MOTION;
+      const gbStr = doneFinal ? `${fmt(23.5, 1)} GB` : `${fmt(0, 1)} GB`;
+      const filesStr = doneFinal ? `${fmt(1284)} ${t('filesWord')}` : `0 ${t('filesWord')}`;
+
+      const inner = `
+        <div class="result-wrap">
+          <div class="result-rings">
+            <div class="result-ring result-ring-3"></div>
+            <div class="result-ring result-ring-2"></div>
+            <div class="result-ring result-ring-1"></div>
+          </div>
+          <span class="result-spark" style="top:18%;left:18%;">${icon('sparkles', 16)}</span>
+          <span class="result-spark" style="top:24%;right:14%;">${icon('sparkles', 12)}</span>
+          <span class="result-spark" style="top:54%;left:12%;">${icon('sparkles', 10)}</span>
+          <span class="result-spark" style="top:48%;right:16%;">${icon('sparkles', 14)}</span>
+          <span class="result-spark" style="top:14%;right:36%;">${icon('sparkles', 9)}</span>
+
+          <div>
+            <button type="button" class="hit-44" data-action="go" data-screen="home" aria-label="Back">
+              ${icon('chevron-left', 22)}
+            </button>
+          </div>
+
+          <div class="result-center">
+            <h2 class="result-title">${t('wowTitle')}</h2>
+            <div class="result-gb tabular" data-role="res-gb">${gbStr}</div>
+            <div class="result-files tabular" data-role="res-files">${filesStr}</div>
+
+            <div class="card record-toast ${doneFinal ? 'visible' : ''}" data-role="res-toast">
+              <div class="toast-icon">${icon('trophy', 20)}</div>
+              <div>
+                <div style="font-size:14px;font-weight:700;color:var(--ink-900);">${t('recordTitle')}</div>
+                <div style="font-size:13px;color:var(--ink-500);margin-top:2px;">${t('recordSub')}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-bottom">
+            <div class="result-tip ${doneFinal ? 'visible' : ''}" data-role="res-tip">
+              <span style="color:var(--ink-400);flex-shrink:0;margin-top:1px;">${icon('info', 16)}</span>
+              <span>${t('deletedTip')}</span>
+            </div>
+            <button type="button" class="done-track" data-role="done-btn" data-action="done" ${doneFinal ? '' : 'disabled'}>
+              <div class="done-fill" data-role="done-fill" style="width:${doneFinal ? '100%' : '0%'};"></div>
+              <span class="done-label ${doneFinal ? 'light' : ''}" data-role="done-label">
+                ${icon('check', 18)}
+                <span>${t('doneBtn')}</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      `;
+      return phoneChrome(inner, { showTabBar: false, preview });
+    }
+
+    function renderAlbumDeckHTML() {
+      return state.albumOrder.map((albumIdx, depth) => {
+        const a = ALBUMS[albumIdx];
+        const label = state.lang === 'vi' ? a.nameVi : a.nameEn;
+        if (depth === 0) {
+          return `
+            <div class="album-card" data-depth="0" data-action="open-swipe" data-source="${a.id}">
+              <div class="album-front-box">
+                ${a.art}
+                <div class="month-overlay"></div>
+                <div style="position:absolute;left:16px;right:16px;bottom:14px;display:flex;align-items:flex-end;justify-content:space-between;color:#FFFFFF;">
+                  <span style="font-size:18px;font-weight:700;">${label}</span>
+                  <span class="tabular" style="font-size:13px;font-weight:500;opacity:.92;">${a.size}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        const bg = depth === 1 ? 'var(--accent-100)' : 'var(--accent-50)';
+        return `
+          <div class="album-card" data-depth="${depth}" data-action="album-front" data-idx="${albumIdx}">
+            <div class="album-back-tab" style="background:${bg};">${label}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function screenGallery({ preview = false } = {}) {
+      const monthCards = MONTHS.map(m => {
+        const name = state.lang === 'vi' ? m.nameVi : m.nameEn;
+        const sizeLabel = m.sizeGB ? `${fmt(m.sizeGB, 2)} GB` : `${m.sizeMB} MB`;
+        return `
+          <button type="button" class="month-card" data-action="open-swipe" data-source="${m.id}">
+            ${m.art}
+            <div class="month-overlay"></div>
+            <span class="month-chip">${name}</span>
+            <span class="month-ring tabular">${m.pct}%</span>
+            <div class="month-bottom">
+              <div>
+                <div class="tabular" style="font-size:11px;opacity:.88;">${m.count} ${t('photosWord')}</div>
+                <div class="tabular" style="font-size:13px;font-weight:700;">${sizeLabel}</div>
+              </div>
+              ${icon('chevron-right', 14)}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const sets = [
+        { id: 'old', ic: 'photo', label: t('setOld') },
+        { id: 'selfie', ic: 'star', label: t('setSelfie') },
+        { id: 'random', ic: 'sparkles', label: t('setRandom') }
+      ];
+
+      const inner = `
+        <div class="screen-scroll has-tabs">
+          <div style="margin-bottom:14px;">
+            <h1 class="large-title">${t('swipeTitle')}</h1>
+          </div>
+
+          <div class="section-head">
+            <span class="headline" style="font-size:15px;">2026</span>
+            <button type="button" style="font-size:13px;font-weight:600;color:var(--accent);" data-action="open-swipe" data-source="th7">${t('viewAll')}</button>
+          </div>
+          <div class="months-row">${monthCards}</div>
+
+          <div style="margin:14px 0 16px;">
+            <div class="headline" style="font-size:15px;margin-bottom:10px;">${t('quickSetTitle')}</div>
+            <div class="cleanup-grid">
+              ${sets.map(s => `
+                <button type="button" class="cleanup-tile" data-action="open-swipe" data-source="${s.id}">
+                  <div class="tile-icon-28">${icon(s.ic, 16)}</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;width:100%;font-size:13px;font-weight:600;color:var(--ink-900);">
+                    <span>${s.label}</span>
+                    <span style="color:var(--ink-400);">${icon('chevron-right', 13)}</span>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <div class="section-head" style="margin-bottom:8px;">
+              <span class="headline" style="font-size:15px;">${t('albumsTitle')}</span>
+              <button type="button" style="font-size:13px;font-weight:600;color:var(--accent);" data-action="open-swipe" data-source="fav">${t('viewAll')}</button>
+            </div>
+            <div class="album-deck" data-role="album-deck">
+              ${renderAlbumDeckHTML()}
+            </div>
+          </div>
+        </div>
+      `;
+      return phoneChrome(inner, { tab: 'gallery', showTabBar: true, preview });
+    }
+
+    function screenSwipe({ preview = false } = {}) {
+      const src = getSwipeSourceInfo();
+      const idx = preview ? 0 : state.swipe.index;
+      const done = !preview && idx >= SWIPE_PHOTOS.length;
+      const freed = preview ? 12.6 : state.swipe.freedMB;
+      const trashCount = preview ? 3 : state.swipe.deleted.length;
+      const progressPct = done ? 100 : Math.min(100, Math.round(((idx + 1) / SWIPE_PHOTOS.length) * 100));
+
+      let deckContent = '';
+      if (done) {
+        const endTitle = t('swipeEndTitle').replace('{name}', src.name);
+        const endSub = t('swipeEndSub').replace('{n}', state.swipe.deleted.length);
+        deckContent = `
+          <div class="card" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;text-align:center;gap:14px;">
+            <div class="icon-tile-44" style="width:60px;height:60px;border-radius:18px;background:var(--success-50);color:var(--success);">${icon('check', 28)}</div>
+            <h3 class="title2">${endTitle}</h3>
+            <p style="margin:0;font-size:14px;color:var(--ink-500);">${endSub}</p>
+            <div style="width:100%;display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+              ${state.swipe.deleted.length > 0 ? `<button type="button" class="primary-btn" data-action="open-review">${t('reviewAndDelete')}</button>` : ''}
+              <button type="button" class="secondary-btn" data-action="go" data-screen="gallery">${t('goBack')}</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const photo = SWIPE_PHOTOS[idx];
+        const tag = state.lang === 'vi' ? photo.tagVi : photo.tagEn;
+        deckContent = `
+          <div class="swipe-peek swipe-peek-2"></div>
+          <div class="swipe-peek swipe-peek-1"></div>
+          <div class="swipe-active-card" data-role="swipe-card">
+            ${photo.svg}
+            <div class="month-overlay"></div>
+            <span class="month-chip" style="top:14px;left:14px;">${photo.date}</span>
+            <span class="swipe-stamp stamp-del" data-role="stamp-del">${t('stampDel')}</span>
+            <span class="swipe-stamp stamp-keep" data-role="stamp-keep">${t('stampKeep')}</span>
+            <div style="position:absolute;left:16px;right:16px;bottom:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;color:#FFFFFF;">
+              <div>
+                <div class="tabular" style="font-size:15px;font-weight:700;">${photo.name}</div>
+                <div class="tabular" style="font-size:13px;opacity:.88;">${fmt(photo.mb, 1)} MB</div>
+              </div>
+              <span style="padding:5px 10px;border-radius:999px;background:var(--warning-50);color:#B45309;font-size:11px;font-weight:600;">${tag}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const sheetHtml = (!preview && state.swipe.sheetOpen) ? `
+        <div class="sheet-backdrop" data-action="close-sheet">
+          <div class="sheet-panel" onclick="event.stopPropagation()">
+            <div class="sheet-handle"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <strong style="font-size:17px;">${t('trashSheetTitle')} (${state.swipe.deleted.length})</strong>
+              <button type="button" data-action="close-sheet" style="color:var(--ink-400);">${icon('x', 20)}</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;overflow-y:auto;">
+              ${state.swipe.deleted.map(p => `<div style="aspect-ratio:1;border-radius:12px;overflow:hidden;">${p.svg}</div>`).join('')}
+            </div>
+            <button type="button" class="primary-btn" style="background:var(--danger);box-shadow:none;" data-action="confirm-trash">
+              ${t('deleteCountBtn').replace('{n}', state.swipe.deleted.length).replace('{mb}', fmt(state.swipe.freedMB, 1))}
+            </button>
+            <button type="button" class="secondary-btn" data-action="restore-all">${t('restoreAll')}</button>
+          </div>
+        </div>` : '';
+
+      const inner = `
+        <div class="swipe-screen">
+          <div>
+            <div class="swipe-header">
+              <button type="button" class="nav-pill" data-action="go" data-screen="gallery">
+                ${icon('chevron-left', 16)}
+                <span>${src.name}</span>
+              </button>
+              <span class="tabular" style="font-size:13px;font-weight:600;color:var(--ink-500);">${preview ? 12 : Math.min(idx + 1, SWIPE_PHOTOS.length)} / ${src.totalCount}</span>
+              <button type="button" class="nav-pill tabular" data-action="open-review" aria-label="Trash">
+                ${icon('trash', 15)}
+                <span>${trashCount}</span>
+              </button>
+            </div>
+            <div class="swipe-progress-bar">
+              <div class="swipe-progress-fill" style="width:${progressPct}%;"></div>
+            </div>
+            <div style="display:flex;justify-content:center;">
+              <span class="tabular" style="padding:3px 10px;border-radius:999px;background:var(--success-50);color:var(--success);font-size:12px;font-weight:700;">+${fmt(freed, 1)} MB</span>
+            </div>
+          </div>
+
+          <div class="swipe-deck">${deckContent}</div>
+
+          <div class="swipe-controls">
+            <button type="button" class="circle-btn-64" style="color:var(--danger);${done ? 'opacity:.4;' : ''}" data-action="swipe-delete" aria-label="Delete" ${done ? 'disabled' : ''}>
+              ${icon('x', 26)}
+            </button>
+            <button type="button" class="circle-btn-48" data-action="swipe-undo" aria-label="Undo">
+              ${icon('undo', 20)}
+            </button>
+            <button type="button" class="circle-btn-64" style="color:var(--success);${done ? 'opacity:.4;' : ''}" data-action="swipe-keep" aria-label="Keep" ${done ? 'disabled' : ''}>
+              ${icon('check', 26)}
+            </button>
+          </div>
+          ${sheetHtml}
+        </div>
+      `;
+      return phoneChrome(inner, { showTabBar: false, preview });
+    }
+
+    function screenStats({ preview = false } = {}) {
+      const bars = [
+        { day: state.lang === 'vi' ? 'T2' : 'Mon', h: 36 },
+        { day: state.lang === 'vi' ? 'T3' : 'Tue', h: 56 },
+        { day: state.lang === 'vi' ? 'T4' : 'Wed', h: 28 },
+        { day: state.lang === 'vi' ? 'T5' : 'Thu', h: 90, today: true },
+        { day: state.lang === 'vi' ? 'T6' : 'Fri', h: 48 },
+        { day: state.lang === 'vi' ? 'T7' : 'Sat', h: 68 },
+        { day: state.lang === 'vi' ? 'CN' : 'Sun', h: 40 }
+      ];
+
+      const tiles = [
+        { ic: 'calendar', title: t('statDayTitle'), sub: t('statDaySub') },
+        { ic: 'bar-chart', title: t('statPeakTitle'), sub: t('statPeakSub') },
+        { ic: 'photo', title: t('statDelTitle'), sub: t('statDelSub') },
+        { ic: 'flame', title: t('statStreakTitle'), sub: t('statStreakSub') }
+      ];
+
+      const badges = [
+        { label: state.lang === 'vi' ? 'Khởi đầu' : 'Quick Start', unlocked: true,
+          svg: `<svg width="56" height="58" viewBox="0 0 60 62" fill="none"><path d="M30 4L52 13V30C52 44 42 54 30 58C18 54 8 44 8 30V13L30 4Z" fill="url(#g-b1)"/><ellipse cx="22" cy="18" rx="9" ry="5" transform="rotate(-24 22 18)" fill="white" opacity="0.30"/><path d="M30 19C26 19 23 22 23 26V31L20 35H40L37 31V26C37 22 34 19 30 19Z" fill="white"/><circle cx="30" cy="38" r="2.6" fill="white"/></svg>` },
+        { label: state.lang === 'vi' ? 'Dọn siêu tốc' : 'Power Clean', unlocked: true, mult: 'x2',
+          svg: `<svg width="56" height="58" viewBox="0 0 60 62" fill="none"><polygon points="30,4 52,16 52,44 30,57 8,44 8,16" fill="url(#g-b2)"/><ellipse cx="22" cy="18" rx="9" ry="5" transform="rotate(-24 22 18)" fill="white" opacity="0.30"/><path d="M32 18L22 32H30L28 43L38 29H30L32 18Z" fill="white"/></svg>` },
+        { label: state.lang === 'vi' ? 'Sạch bóng' : 'Shiny Job', unlocked: true,
+          svg: `<svg width="56" height="58" viewBox="0 0 60 62" fill="none"><polygon points="20,6 40,6 54,20 54,40 40,54 20,54 6,40 6,20" fill="url(#g-b3)"/><ellipse cx="22" cy="18" rx="9" ry="5" transform="rotate(-24 22 18)" fill="white" opacity="0.30"/><path d="M30 18L32.4 25.6L40 28L32.4 30.4L30 38L27.6 30.4L20 28L27.6 25.6L30 18Z" fill="white"/></svg>` },
+        { label: state.lang === 'vi' ? 'Quét Video' : 'Video Sweep', unlocked: true,
+          svg: `<svg width="56" height="58" viewBox="0 0 60 62" fill="none"><path d="M30 4L52 13V30C52 44 42 54 30 58C18 54 8 44 8 30V13L30 4Z" fill="url(#g-b4)"/><ellipse cx="22" cy="18" rx="9" ry="5" transform="rotate(-24 22 18)" fill="white" opacity="0.30"/><rect x="19" y="23" width="16" height="13" rx="3" fill="white"/><path d="M36 27L42 23.5V35.5L36 32V27Z" fill="white"/></svg>` },
+        { label: state.lang === 'vi' ? 'Hùng mạnh' : 'Clean Hero', unlocked: false,
+          svg: `<svg width="56" height="58" viewBox="0 0 60 62" fill="none"><path d="M30 4L52 13V30C52 44 42 54 30 58C18 54 8 44 8 30V13L30 4Z" fill="#CBD5E1"/><path d="M23 21H37V28C37 32 34 35 30 35C26 35 23 32 23 28V21Z" fill="#94A3B8"/><rect x="27" y="35" width="6" height="5" fill="#94A3B8"/></svg>` },
+        { label: state.lang === 'vi' ? 'Ngôi sao vuốt' : 'Star Swipe', unlocked: false,
+          svg: `<svg width="56" height="58" viewBox="0 0 60 62" fill="none"><polygon points="20,6 40,6 54,20 54,40 40,54 20,54 6,40 6,20" fill="#CBD5E1"/><polygon points="30,19 33,26 41,27 35,32 37,40 30,36 23,40 25,32 19,27 27,26" fill="#94A3B8"/></svg>` }
+      ];
+
+      const inner = `
+        <div class="screen-scroll has-tabs">
+          <div style="margin-bottom:14px;">
+            <h1 class="large-title">${t('statsTitle')}</h1>
+          </div>
+
+          <div class="card stats-hero">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+              <div>
+                <div class="section-label">${t('totalFreedLabel')}</div>
+                <div class="tabular" style="font-size:34px;line-height:40px;font-weight:700;letter-spacing:-0.02em;color:var(--ink-900);margin-top:4px;">${fmt(67.4, 1)} GB</div>
+              </div>
+              <span class="tabular" style="padding:5px 10px;border-radius:999px;background:var(--success-50);color:var(--success);font-size:12px;font-weight:700;">${t('weekGain')}</span>
+            </div>
+
+            <div class="bar-chart">
+              ${bars.map(b => `
+                <div class="bar-col">
+                  <div class="bar-stick ${b.today ? 'today' : ''}" style="height:${b.h}%;"></div>
+                  <span style="font-size:11px;font-weight:${b.today ? 700 : 500};color:${b.today ? 'var(--ink-900)' : 'var(--ink-400)'};">${b.day}</span>
+                </div>
+              `).join('')}
+            </div>
+            <div class="tabular" style="font-size:12px;color:var(--ink-400);">${t('equivPhotos')}</div>
+          </div>
+
+          <div class="stats-grid-2x2">
+            ${tiles.map(tl => `
+              <div class="card stat-tile">
+                <div class="tile-icon-28">${icon(tl.ic, 16)}</div>
+                <div class="headline" style="font-size:16px;">${tl.title}</div>
+                <div class="tabular" style="font-size:12px;color:var(--ink-500);">${tl.sub}</div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="section-head" style="margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="headline" style="font-size:15px;">${t('achTitle')}</span>
+              <span class="tabular" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ink-500);">
+                <svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#E2E8F0"/><path d="M10 10 L10 2 A8 8 0 0 1 18 10 Z" fill="var(--accent)"/></svg>
+                4/16
+              </span>
+            </div>
+            <span style="font-size:13px;font-weight:600;color:var(--accent);">${t('viewAll')}</span>
+          </div>
+
+          <div class="card" style="padding:18px 12px;">
+            <div class="ach-grid">
+              ${badges.map(b => `
+                <div style="display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;">
+                  ${b.mult ? `<span style="position:absolute;top:-2px;right:12px;padding:2px 6px;border-radius:999px;background:var(--warning);color:var(--ink-900);font-size:10px;font-weight:800;z-index:2;">${b.mult}</span>` : ''}
+                  <div class="${b.unlocked ? 'badge-unlocked' : 'badge-locked'}" style="position:relative;">
+                    ${b.svg}
+                    ${b.unlocked ? '' : `<span style="position:absolute;right:-2px;bottom:2px;width:20px;height:20px;border-radius:50%;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;color:var(--ink-500);">${icon('lock', 11)}</span>`}
+                  </div>
+                  <span style="font-size:12px;font-weight:500;color:${b.unlocked ? 'var(--ink-700)' : 'var(--ink-400)'};">${b.label}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      return phoneChrome(inner, { tab: 'stats', showTabBar: true, preview });
+    }
+
+    function screenSettings({ preview = false } = {}) {
+      const inner = `
+        <div class="screen-scroll has-tabs">
+          <div style="margin-bottom:14px;">
+            <h1 class="large-title">${t('tabSettings')}</h1>
+          </div>
+
+          <div class="pro-card">
+            <div>
+              <div style="font-size:16px;font-weight:700;">${t('proBannerTitle')}</div>
+              <div style="font-size:12px;opacity:.9;margin-top:3px;">${t('proBannerSub')}</div>
+            </div>
+            <button type="button" class="pro-upgrade-pill" data-action="noop">${t('upgradeBtn')}</button>
+          </div>
+
+          <div class="section-label" style="margin:0 0 8px 4px;">${t('secClean')}</div>
+          <div class="card ios-group">
+            <button type="button" class="ios-row" data-action="noop">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--success);">${icon('shield', 16)}</span>
+                <span>${t('rowProtect')}</span>
+              </span>
+              <span style="font-size:14px;font-weight:600;color:var(--success);">${t('valOn')}</span>
+            </button>
+            <button type="button" class="ios-row" data-action="noop">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--accent);">${icon('video', 16)}</span>
+                <span>${t('rowCompress')}</span>
+              </span>
+              <span style="font-size:14px;color:var(--ink-400);display:flex;align-items:center;gap:4px;">${t('val1080')} ${icon('chevron-right', 15)}</span>
+            </button>
+            <button type="button" class="ios-row" data-action="noop">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--warning);">${icon('calendar', 16)}</span>
+                <span>${t('rowSkipRecent')}</span>
+              </span>
+              <span style="font-size:14px;color:var(--ink-400);display:flex;align-items:center;gap:4px;">${t('val48h')} ${icon('chevron-right', 15)}</span>
+            </button>
+          </div>
+
+          <div class="section-label" style="margin:0 0 8px 4px;">${t('secDevice')}</div>
+          <div class="card ios-group">
+            <button type="button" class="ios-row" data-action="noop">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--accent-strong);">${icon('laptop', 16)}</span>
+                <span>${t('rowTransfer')}</span>
+              </span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span style="padding:3px 8px;border-radius:999px;background:var(--accent-50);color:var(--accent);font-size:11px;font-weight:700;">${t('badgeNew')}</span>
+                <span style="color:var(--ink-400);">${icon('chevron-right', 15)}</span>
+              </span>
+            </button>
+            <button type="button" class="ios-row" data-action="noop">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--ink-500);">${icon('bolt', 16)}</span>
+                <span>${t('rowCacheGuide')}</span>
+              </span>
+              <span style="color:var(--ink-400);">${icon('chevron-right', 15)}</span>
+            </button>
+          </div>
+
+          <div class="section-label" style="margin:0 0 8px 4px;">${t('secOther')}</div>
+          <div class="card ios-group">
+            <button type="button" class="ios-row" data-action="toggle-lang">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--accent-light);">${icon('sparkles', 16)}</span>
+                <span>${t('rowLang')}</span>
+              </span>
+              <span style="font-size:14px;color:var(--ink-400);display:flex;align-items:center;gap:4px;">${t('valLang')} ${icon('chevron-right', 15)}</span>
+            </button>
+            <button type="button" class="ios-row" data-action="noop">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--ink-700);">${icon('lock', 16)}</span>
+                <span>${t('rowPrivacy')}</span>
+              </span>
+              <span style="color:var(--ink-400);">${icon('chevron-right', 15)}</span>
+            </button>
+            <button type="button" class="ios-row" data-action="noop">
+              <span class="ios-row-left">
+                <span class="row-icon-30" style="background:var(--danger);">${icon('star', 16)}</span>
+                <span>${t('rowRate')}</span>
+              </span>
+              <span style="color:var(--ink-400);">${icon('chevron-right', 15)}</span>
+            </button>
+          </div>
+
+          <div style="text-align:center;font-size:12px;color:var(--ink-400);padding-top:4px;">
+            ${BRAND} ${t('settingsFooter')}
+          </div>
+        </div>
+      `;
+      return phoneChrome(inner, { tab: 'settings', showTabBar: true, preview });
+    }
+
+    const RENDERERS = {
+      splash: screenSplash,
+      home: screenHome,
+      cleanResult: screenCleanResult,
+      gallery: screenGallery,
+      swipe: screenSwipe,
+      stats: screenStats,
+      settings: screenSettings
+    };
+
+    /* ======================== DRAG PHYSICS ======================== */
+    function attachDrag(el, { threshold, onLeft, onRight, onMove }) {
+      if (!el) return;
+      let startX = 0, startY = 0, dx = 0, active = false, moved = false;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        cancelTour();
+        active = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        dx = 0;
+        el.style.transition = 'none';
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!active) return;
+        const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--phone-scale')) || 1;
+        const rawDx = (e.clientX - startX) / scale;
+        const rawDy = (e.clientY - startY) / scale;
+        if (!moved && Math.hypot(rawDx, rawDy) > 6) moved = true;
+        if (!moved) return;
+        dx = rawDx;
+        el.style.transform = `translate(${dx}px, ${Math.abs(dx) * 0.06}px) rotate(${dx * 0.06}deg)`;
+        if (onMove) onMove(dx);
+      });
+
+      const finish = (e) => {
+        if (!active) return;
+        active = false;
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+        if (!moved) {
+          el.style.transition = '';
+          el.style.transform = '';
+          if (el.dataset.role === 'front-folder') {
+            cycleFrontFolder(el);
+          }
+          return;
+        }
+        if (dx <= -threshold) {
+          el.style.transition = 'transform 260ms var(--ease), opacity 260ms var(--ease)';
+          el.style.transform = 'translate(-120%, 16px) rotate(-14deg)';
+          el.style.opacity = '0';
+          setTimeout(() => onLeft && onLeft(), 240);
+        } else if (dx >= threshold) {
+          el.style.transition = 'transform 260ms var(--ease), opacity 260ms var(--ease)';
+          el.style.transform = 'translate(120%, 16px) rotate(14deg)';
+          el.style.opacity = '0';
+          setTimeout(() => onRight && onRight(), 240);
+        } else {
+          el.style.transition = 'transform 280ms cubic-bezier(.2,.9,.3,1)';
+          el.style.transform = '';
+          if (onMove) onMove(0);
+        }
+      };
+
+      el.addEventListener('pointerup', finish);
+      el.addEventListener('pointercancel', finish);
+    }
+
+    function cycleFrontFolder(el) {
+      if (el) {
+        el.style.transition = 'transform 260ms var(--ease), opacity 260ms var(--ease)';
+        el.style.transform = 'translate(115%, 90px) rotate(12deg)';
+        el.style.opacity = '0';
+      }
+      setTimeout(() => {
+        state.folderOrder = [...state.folderOrder.slice(1), state.folderOrder[0]];
+        const deck = document.querySelector('#phone-root [data-role="folder-deck"]');
+        if (deck) {
+          deck.innerHTML = renderFolderDeckHTML();
+          wireFolderDrag();
+        }
+      }, el ? 220 : 0);
+    }
+
+    function wireFolderDrag() {
+      const front = document.querySelector('#phone-root [data-role="front-folder"]');
+      if (front) {
+        attachDrag(front, {
+          threshold: 80,
+          onLeft: () => {
+            state.folderOrder = [...state.folderOrder.slice(1), state.folderOrder[0]];
+            const deck = document.querySelector('#phone-root [data-role="folder-deck"]');
+            if (deck) { deck.innerHTML = renderFolderDeckHTML(); wireFolderDrag(); }
+          },
+          onRight: () => {
+            state.folderOrder = [...state.folderOrder.slice(1), state.folderOrder[0]];
+            const deck = document.querySelector('#phone-root [data-role="folder-deck"]');
+            if (deck) { deck.innerHTML = renderFolderDeckHTML(); wireFolderDrag(); }
+          }
+        });
+      }
+    }
+
+    function wireSwipeDrag() {
+      const card = document.querySelector('#phone-root [data-role="swipe-card"]');
+      if (!card) return;
+      const stampDel = card.querySelector('[data-role="stamp-del"]');
+      const stampKeep = card.querySelector('[data-role="stamp-keep"]');
+      attachDrag(card, {
+        threshold: 100,
+        onMove: (dx) => {
+          const op = Math.min(1, Math.abs(dx) / 100);
+          if (dx < 0) {
+            stampDel.style.opacity = op;
+            stampKeep.style.opacity = 0;
+          } else if (dx > 0) {
+            stampKeep.style.opacity = op;
+            stampDel.style.opacity = 0;
+          } else {
+            stampDel.style.opacity = 0;
+            stampKeep.style.opacity = 0;
+          }
+        },
+        onLeft: () => performSwipe('delete'),
+        onRight: () => performSwipe('keep')
+      });
+    }
+
+    function performSwipe(dir) {
+      if (state.swipe.index >= SWIPE_PHOTOS.length) return;
+      const p = SWIPE_PHOTOS[state.swipe.index];
+      if (dir === 'delete') {
+        state.swipe.deleted.push(p);
+        state.swipe.freedMB += p.mb;
+      } else {
+        state.swipe.kept++;
+      }
+      state.swipe.index++;
+      renderPhoneOnly();
+    }
+
+    function startCountUpAnimation() {
+      if (state.countRaf) cancelAnimationFrame(state.countRaf);
+      if (state.countTimer) { clearInterval(state.countTimer); state.countTimer = null; }
+      if (REDUCED_MOTION) return;
+
+      const root = document.getElementById('phone-root');
+      const gbEl = root.querySelector('[data-role="res-gb"]');
+      const filesEl = root.querySelector('[data-role="res-files"]');
+      const fillEl = root.querySelector('[data-role="done-fill"]');
+      const labelEl = root.querySelector('[data-role="done-label"]');
+      const doneBtn = root.querySelector('[data-role="done-btn"]');
+      const toastEl = root.querySelector('[data-role="res-toast"]');
+      const tipEl = root.querySelector('[data-role="res-tip"]');
+      if (!gbEl || !fillEl) return;
+
+      const duration = 2200;
+      const start = performance.now();
+      let rafTicked = false;
+
+      function update(now) {
+        const raw = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - raw, 3); // easeOutCubic
+        const curGB = 23.5 * eased;
+        const curFiles = Math.round(1284 * eased);
+
+        gbEl.textContent = `${fmt(curGB, 1)} GB`;
+        filesEl.textContent = `${fmt(curFiles)} ${t('filesWord')}`;
+        fillEl.style.width = `${Math.round(eased * 100)}%`;
+
+        if (eased > 0.5) labelEl.classList.add('light');
+
+        if (raw >= 1 && state.screen === 'cleanResult') {
+          if (state.countTimer) { clearInterval(state.countTimer); state.countTimer = null; }
+          gbEl.textContent = `${fmt(23.5, 1)} GB`;
+          filesEl.textContent = `${fmt(1284)} ${t('filesWord')}`;
+          fillEl.style.width = '100%';
+          doneBtn.disabled = false;
+          toastEl.classList.add('visible');
+          tipEl.classList.add('visible');
+          return true;
+        }
+        return false;
+      }
+
+      function tick(now) {
+        rafTicked = true;
+        if (state.screen !== 'cleanResult') return;
+        if (!update(now)) {
+          state.countRaf = requestAnimationFrame(tick);
+        }
+      }
+      state.countRaf = requestAnimationFrame(tick);
+
+      setTimeout(() => {
+        if (!rafTicked && state.screen === 'cleanResult') {
+          state.countTimer = setInterval(() => {
+            if (state.screen !== 'cleanResult' || update(performance.now())) {
+              clearInterval(state.countTimer);
+              state.countTimer = null;
+            }
+          }, 32);
+        }
+      }, 120);
+    }
+
+    function animateStorageBar() {
+      const fill = document.querySelector('#phone-root [data-role="storage-fill"]');
+      if (!fill) return;
+      const target = fill.getAttribute('data-target');
+      if (REDUCED_MOTION) {
+        fill.style.width = `${target}%`;
+        state.homeAnimatedOnce = true;
+        return;
+      }
+      setTimeout(() => {
+        fill.style.width = `${target}%`;
+        state.homeAnimatedOnce = true;
+      }, 40);
+    }
+
+    /* ======================== RENDER ORCHESTRATION ======================== */
+    function renderPhoneOnly() {
+      if (state.countRaf) { cancelAnimationFrame(state.countRaf); state.countRaf = null; }
+      if (state.countTimer) { clearInterval(state.countTimer); state.countTimer = null; }
+      const root = document.getElementById('phone-root');
+      root.innerHTML = RENDERERS[state.screen]({ preview: false });
+      const body = root.querySelector('.screen-body');
+      if (body && !REDUCED_MOTION) body.classList.add('screen-enter');
+
+      if (state.screen === 'home') {
+        animateStorageBar();
+        wireFolderDrag();
+      } else if (state.screen === 'cleanResult') {
+        startCountUpAnimation();
+      } else if (state.screen === 'swipe') {
+        wireSwipeDrag();
+      }
+    }
+
+    function renderSidePanels() {
+      // Top bar & stage text
+      document.getElementById('stage-watermark').textContent = BRAND;
+      document.getElementById('top-brand-name').textContent = BRAND;
+      document.getElementById('top-brand-tag').textContent = t('prototypeTag');
+      document.getElementById('top-logo').innerHTML = icon('sparkles', 18);
+      document.getElementById('hero-tagline').textContent = t('heroTagline');
+      document.getElementById('nav-heading').textContent = t('navHeading');
+      document.getElementById('info-eyebrow').textContent = t('watchingEyebrow');
+      document.getElementById('gallery-heading').textContent = t('galleryHeading');
+      document.getElementById('gallery-sub').textContent = t('gallerySub');
+      document.getElementById('btn-tour').textContent = state.tourActive ? t('stopTour') : t('demoTour');
+      document.getElementById('btn-tour').classList.toggle('running', state.tourActive);
+
+      document.getElementById('btn-lang-vi').classList.toggle('active', state.lang === 'vi');
+      document.getElementById('btn-lang-en').classList.toggle('active', state.lang === 'en');
+
+      ['blue', 'teal', 'indigo'].forEach(a => {
+        document.getElementById(`dot-${a}`).classList.toggle('active', state.accent === a);
+      });
+
+      const order = ['splash', 'home', 'cleanResult', 'gallery', 'swipe', 'stats', 'settings'];
+      const scenes = I18N[state.lang].scenes;
+      document.getElementById('scene-nav').innerHTML = order.map((id, i) => `
+        <button type="button" class="scene-btn ${state.screen === id ? 'active' : ''}" data-nav-screen="${id}">
+          <span><span class="scene-num">0${i + 1}</span>${scenes[id].nav}</span>
+          ${icon('chevron-right', 14)}
+        </button>
+      `).join('');
+
+      const info = scenes[state.screen];
+      document.getElementById('info-title').textContent = info.title;
+      document.getElementById('info-bullets').innerHTML = info.bullets.map(b => `<li>${b}</li>`).join('');
+      document.getElementById('info-hint').innerHTML = `<strong>${info.hintTitle}</strong>${info.hint}`;
+
+      document.getElementById('deco-pills').innerHTML = ['photo', 'file', 'video'].map(ic => `
+        <div class="deco-pill">${icon(ic, 19)}</div>
+      `).join('');
+    }
+
+    function renderGalleryPreviews() {
+      const list = [
+        { screen: 'home', label: I18N[state.lang].scenes.home.nav },
+        { screen: 'cleanResult', label: I18N[state.lang].scenes.cleanResult.nav },
+        { screen: 'gallery', label: I18N[state.lang].scenes.gallery.nav },
+        { screen: 'swipe', label: I18N[state.lang].scenes.swipe.nav },
+        { screen: 'stats', label: I18N[state.lang].scenes.stats.nav },
+        { screen: 'settings', label: I18N[state.lang].scenes.settings.nav }
+      ];
+
+      document.getElementById('gallery-grid').innerHTML = list.map(item => `
+        <div role="button" tabindex="0" class="preview-card-btn" data-jump-screen="${item.screen}" aria-label="${item.label}">
+          <span class="preview-label">${item.label}</span>
+          <div class="preview-viewport">
+            <div class="preview-scaler">
+              <div class="iphone-frame" style="transform:none;">
+                <div class="iphone-screen">
+                  ${RENDERERS[item.screen]({ preview: true })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderPhoneOnly();
+      renderSidePanels();
+      renderGalleryPreviews();
+    }
+
+    function goTo(screen) {
+      if (state.splashTimer) { clearTimeout(state.splashTimer); state.splashTimer = null; }
+      state.screen = screen;
+      if (['home', 'gallery', 'stats', 'settings'].includes(screen)) {
+        state.tab = screen;
+      }
+      renderPhoneOnly();
+      renderSidePanels();
+      if (screen === 'splash' && !state.tourActive) {
+        state.splashTimer = setTimeout(() => {
+          if (state.screen === 'splash') goTo('home');
+        }, 1300);
+      }
+    }
+
+    /* ======================== DELEGATED INTERACTIONS ======================== */
+    document.getElementById('phone-root').addEventListener('click', (e) => {
+      const target = e.target.closest('[data-action]');
+      if (!target) return;
+      cancelTour();
+
+      const action = target.dataset.action;
+      if (action === 'go') {
+        goTo(target.dataset.screen);
+      } else if (action === 'smart-clean') {
+        goTo('cleanResult');
+      } else if (action === 'done') {
+        state.cleaned = true;
+        goTo('home');
+        renderGalleryPreviews();
+      } else if (action === 'rescan') {
+        state.cleaned = false;
+        state.homeAnimatedOnce = false;
+        goTo('home');
+        renderGalleryPreviews();
+      } else if (action === 'folder-front') {
+        const idx = Number(target.dataset.idx);
+        state.folderOrder = [idx, ...state.folderOrder.filter(i => i !== idx)];
+        const deck = document.querySelector('#phone-root [data-role="folder-deck"]');
+        if (deck) { deck.innerHTML = renderFolderDeckHTML(); wireFolderDrag(); }
+      } else if (action === 'album-front') {
+        const idx = Number(target.dataset.idx);
+        state.albumOrder = [idx, ...state.albumOrder.filter(i => i !== idx)];
+        const deck = document.querySelector('#phone-root [data-role="album-deck"]');
+        if (deck) deck.innerHTML = renderAlbumDeckHTML();
+      } else if (action === 'open-swipe') {
+        state.swipe = { source: target.dataset.source || 'th7', index: 0, deleted: [], kept: 0, freedMB: 0, sheetOpen: false };
+        goTo('swipe');
+      } else if (action === 'swipe-delete') {
+        const card = document.querySelector('#phone-root [data-role="swipe-card"]');
+        if (card) {
+          card.style.transition = 'transform 260ms var(--ease), opacity 260ms var(--ease)';
+          card.style.transform = 'translate(-120%, 16px) rotate(-14deg)';
+          card.style.opacity = '0';
+          setTimeout(() => performSwipe('delete'), 220);
+        } else {
+          performSwipe('delete');
+        }
+      } else if (action === 'swipe-keep') {
+        const card = document.querySelector('#phone-root [data-role="swipe-card"]');
+        if (card) {
+          card.style.transition = 'transform 260ms var(--ease), opacity 260ms var(--ease)';
+          card.style.transform = 'translate(120%, 16px) rotate(14deg)';
+          card.style.opacity = '0';
+          setTimeout(() => performSwipe('keep'), 220);
+        } else {
+          performSwipe('keep');
+        }
+      } else if (action === 'swipe-undo') {
+        if (state.swipe.index > 0) {
+          state.swipe.index--;
+          const prev = SWIPE_PHOTOS[state.swipe.index];
+          const lastDel = state.swipe.deleted[state.swipe.deleted.length - 1];
+          if (lastDel && lastDel.id === prev.id) {
+            state.swipe.deleted.pop();
+            state.swipe.freedMB = Math.max(0, state.swipe.freedMB - prev.mb);
+          } else {
+            state.swipe.kept = Math.max(0, state.swipe.kept - 1);
+          }
+          renderPhoneOnly();
+        }
+      } else if (action === 'open-review') {
+        if (state.swipe.deleted.length > 0) {
+          state.swipe.sheetOpen = true;
+          renderPhoneOnly();
+        }
+      } else if (action === 'close-sheet') {
+        state.swipe.sheetOpen = false;
+        renderPhoneOnly();
+      } else if (action === 'restore-all') {
+        state.swipe = { source: state.swipe.source, index: 0, deleted: [], kept: 0, freedMB: 0, sheetOpen: false };
+        renderPhoneOnly();
+      } else if (action === 'confirm-trash') {
+        state.swipe.sheetOpen = false;
+        state.swipe.deleted = [];
+        state.swipe.freedMB = 0;
+        goTo('gallery');
+      } else if (action === 'toggle-lang') {
+        setLang(state.lang === 'vi' ? 'en' : 'vi');
+      }
+    });
+
+    // Side scene rail clicks
+    document.getElementById('scene-nav').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-nav-screen]');
+      if (!btn) return;
+      cancelTour();
+      goTo(btn.dataset.navScreen);
+    });
+
+    // Gallery preview clicks & keyboard activation
+    document.getElementById('gallery-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-jump-screen]');
+      if (!btn) return;
+      cancelTour();
+      goTo(btn.dataset.jumpScreen);
+      window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    });
+    document.getElementById('gallery-grid').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const btn = e.target.closest('[data-jump-screen]');
+      if (!btn) return;
+      e.preventDefault();
+      cancelTour();
+      goTo(btn.dataset.jumpScreen);
+      window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    });
+
+    function setLang(lang) {
+      state.lang = lang;
+      renderAll();
+    }
+
+    function setAccent(acc) {
+      state.accent = acc;
+      document.body.setAttribute('data-accent', acc);
+      renderAll();
+    }
+
+    document.getElementById('btn-lang-vi').addEventListener('click', () => { cancelTour(); setLang('vi'); });
+    document.getElementById('btn-lang-en').addEventListener('click', () => { cancelTour(); setLang('en'); });
+    ['blue', 'teal', 'indigo'].forEach(a => {
+      document.getElementById(`dot-${a}`).addEventListener('click', () => { cancelTour(); setAccent(a); });
+    });
+
+    /* ======================== DEMO TOUR ======================== */
+    function cancelTour() {
+      if (!state.tourActive) return;
+      state.tourToken++;
+      state.tourActive = false;
+      renderSidePanels();
+    }
+
+    function wait(ms, token) {
+      return new Promise(resolve => setTimeout(() => resolve(state.tourToken === token), ms));
+    }
+
+    async function runDemoTour() {
+      if (state.tourActive) {
+        cancelTour();
+        return;
+      }
+      const token = ++state.tourToken;
+      state.tourActive = true;
+      state.cleaned = false;
+      state.homeAnimatedOnce = false;
+      state.folderOrder = [0, 1, 2, 3, 4];
+      renderSidePanels();
+
+      goTo('splash');
+      if (!(await wait(1400, token))) return;
+
+      goTo('home');
+      if (!(await wait(1200, token))) return;
+
+      const front = document.querySelector('#phone-root [data-role="front-folder"]');
+      cycleFrontFolder(front);
+      if (!(await wait(1300, token))) return;
+
+      goTo('cleanResult');
+      if (!(await wait(3700, token))) return; // 2.2s count-up + 1.5s hold
+
+      state.cleaned = true;
+      goTo('home');
+      if (!(await wait(1400, token))) return;
+
+      goTo('gallery');
+      if (!(await wait(2500, token))) return;
+
+      state.swipe = { source: 'th7', index: 0, deleted: [], kept: 0, freedMB: 0, sheetOpen: false };
+      goTo('swipe');
+      if (!(await wait(900, token))) return;
+      performSwipe('delete');
+      if (!(await wait(900, token))) return;
+      performSwipe('delete');
+      if (!(await wait(900, token))) return;
+      performSwipe('keep');
+      if (!(await wait(900, token))) return;
+
+      goTo('stats');
+      if (!(await wait(2500, token))) return;
+
+      goTo('settings');
+      if (!(await wait(2000, token))) return;
+
+      state.tourActive = false;
+      goTo('home');
+    }
+
+    document.getElementById('btn-tour').addEventListener('click', runDemoTour);
+
+    /* ======================== STAGE STARS & AUTO SCALE ======================== */
+    function buildStarfield() {
+      const container = document.getElementById('stage-stars');
+      for (let i = 0; i < 60; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'star-dot';
+        const size = (i % 3 === 0) ? 2 : 1;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${(i * 17.3 + 7) % 100}%`;
+        dot.style.top = `${(i * 23.7 + 11) % 100}%`;
+        dot.style.opacity = (0.3 + ((i * 19) % 7) * 0.1).toFixed(2);
+        container.appendChild(dot);
+      }
+
+      const sparkles = [
+        { left: '8%', top: '22%', s: 14 },
+        { left: '19%', top: '76%', s: 10 },
+        { left: '34%', top: '14%', s: 12 },
+        { left: '69%', top: '18%', s: 15 },
+        { left: '84%', top: '72%', s: 11 },
+        { left: '91%', top: '34%', s: 13 }
+      ];
+      sparkles.forEach(sp => {
+        const el = document.createElement('span');
+        el.className = 'star-sparkle';
+        el.style.left = sp.left;
+        el.style.top = sp.top;
+        el.innerHTML = `<svg width="${sp.s}" height="${sp.s}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2 7 7 2-7 2-2 7-2-7-7-2 7-2 2-7z"/></svg>`;
+        container.appendChild(el);
+      });
+    }
+
+    function updatePhoneScale() {
+      const s = Math.min(1, Math.max(0.55, Math.min((window.innerHeight - 140) / 870, (window.innerWidth - 24) / 414)));
+      document.documentElement.style.setProperty('--phone-scale', s.toFixed(3));
+    }
+
+    window.addEventListener('resize', updatePhoneScale);
+
+    // Boot
+    buildStarfield();
+    updatePhoneScale();
+    renderAll();
+    state.splashTimer = setTimeout(() => {
+      if (state.screen === 'splash' && !state.tourActive) goTo('home');
+    }, 1300);
+  </script>
+</body>
+</html>
